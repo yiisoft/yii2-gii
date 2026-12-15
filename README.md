@@ -1,7 +1,9 @@
 <p align="center">
-    <a href="https://github.com/yiisoft" target="_blank">
-        <img src="https://avatars0.githubusercontent.com/u/993323" height="100px">
-    </a>
+    <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="https://www.yiiframework.com/image/yii_logo_dark.svg">
+        <source media="(prefers-color-scheme: light)" srcset="https://www.yiiframework.com/image/yii_logo_light.svg">
+        <img src="https://www.yiiframework.com/image/yii_logo_light.svg" alt="Yii Framework" height="100px">
+    </picture>
     <h1 align="center">Gii Extension for Yii 2</h1>
     <br>
 </p>
@@ -9,14 +11,13 @@
 This extension provides a Web-based code generator, called Gii, for [Yii framework 2.0](https://www.yiiframework.com) applications.
 You can use Gii to quickly generate models, forms, modules, CRUD, etc.
 
-For license information check the [LICENSE](LICENSE.md)-file.
-
 Documentation is at [docs/guide/README.md](docs/guide/README.md).
 
-[![Latest Stable Version](https://poser.pugx.org/yiisoft/yii2-gii/v/stable.png)](https://packagist.org/packages/yiisoft/yii2-gii)
-[![Total Downloads](https://poser.pugx.org/yiisoft/yii2-gii/downloads.png)](https://packagist.org/packages/yiisoft/yii2-gii)
-[![Build Status](https://github.com/yiisoft/yii2-gii/workflows/build/badge.svg)](https://github.com/yiisoft/yii2-gii/actions)
-[![codecov](https://codecov.io/gh/yiisoft/yii2-gii/graph/badge.svg)](https://codecov.io/gh/yiisoft/yii2-gii)
+[![Latest Stable Version](https://img.shields.io/packagist/v/yiisoft/yii2-gii.svg?style=for-the-badge&label=Stable&logo=packagist)](https://packagist.org/packages/yiisoft/yii2-gii)
+[![Total Downloads](https://img.shields.io/packagist/dt/yiisoft/yii2-gii.svg?style=for-the-badge&label=Downloads)](https://packagist.org/packages/yiisoft/yii2-gii)
+[![build](https://img.shields.io/github/actions/workflow/status/yiisoft/yii2-gii/build.yml?style=for-the-badge&logo=github&label=Build)](https://github.com/yiisoft/yii2-gii/actions?query=workflow%3Abuild)
+[![codecov](https://img.shields.io/codecov/c/github/yiisoft/yii2-gii.svg?style=for-the-badge&logo=codecov&logoColor=white&label=Codecov)](https://codecov.io/gh/yiisoft/yii2-gii)
+[![Static Analysis](https://img.shields.io/github/actions/workflow/status/yiisoft/yii2-gii/static.yml?style=for-the-badge&label=Static)](https://github.com/yiisoft/yii2-gii/actions/workflows/static.yml)
 
 
 Installation
@@ -89,3 +90,26 @@ yii help gii/model
 # generate City model from city table
 yii gii/model --tableName=city --modelClass=City
 ```
+
+## Security
+
+[![Zizmor](https://img.shields.io/github/actions/workflow/status/yiisoft/yii2-gii/zizmor.yml?style=for-the-badge&label=Zizmor&logo=github)](https://github.com/yiisoft/yii2-gii/actions/workflows/zizmor.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/yiisoft/yii2-gii/badge?style=for-the-badge)](https://scorecard.dev/viewer/?uri=github.com/yiisoft/yii2-gii)
+
+GitHub Actions workflows are analyzed by [zizmor](https://github.com/yiisoft/yii2-gii/actions/workflows/zizmor.yml) for supply-chain vulnerabilities and workflow misconfigurations.
+Supply-chain security is tracked via the [OpenSSF Scorecard](https://scorecard.dev/viewer/?uri=github.com/yiisoft/yii2-gii), which evaluates security practices across the repository.
+
+## Support the project
+
+[![Open Collective](https://img.shields.io/badge/Open%20Collective-sponsor-7eadf1?style=for-the-badge&logo=open%20collective&logoColor=7eadf1&labelColor=555555)](https://opencollective.com/yiisoft)
+
+## Follow updates
+
+[![Official website](https://img.shields.io/badge/Powered_by-Yii_Framework-green.svg?style=for-the-badge&logo=yii)](https://www.yiiframework.com/)
+[![Follow on X](https://img.shields.io/badge/-Follow%20on%20X-1DA1F2.svg?style=for-the-badge&logo=x&logoColor=white&labelColor=000000)](https://x.com/yiiframework)
+[![Telegram](https://img.shields.io/badge/telegram-join-1DA1F2?style=for-the-badge&logo=telegram)](https://t.me/yii_framework_in_english)
+[![Slack](https://img.shields.io/badge/slack-join-1DA1F2?style=for-the-badge&logo=slack)](https://yiiframework.com/go/slack)
+
+## License
+
+[![License](https://img.shields.io/badge/License-BSD--3--Clause-brightgreen.svg?style=for-the-badge&logo=opensourceinitiative&logoColor=white&labelColor=555555)](LICENSE.md)
