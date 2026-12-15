@@ -517,12 +517,6 @@ parameters:
 			path: src/generators/crud/Generator.php
 
 		-
-			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 1
-			path: src/generators/crud/Generator.php
-
-		-
 			message: '#^Instanceof between yii\\db\\Connection and yii\\db\\Connection will always evaluate to true\.$#'
 			identifier: instanceof.alwaysTrue
 			count: 1
@@ -775,6 +769,12 @@ parameters:
 			path: src/generators/form/Generator.php
 
 		-
+			message: '#^Argument of an invalid type array\<string\>\|null supplied for foreach, only iterables are supported\.$#'
+			identifier: foreach.nonIterable
+			count: 1
+			path: src/generators/model/Generator.php
+
+		-
 			message: '#^Cannot access property \$columns on yii\\db\\TableSchema\|null\.$#'
 			identifier: property.nonObject
 			count: 1
@@ -790,12 +790,6 @@ parameters:
 			message: '#^Cannot access property \$tablePrefix on yii\\db\\Connection\|null\.$#'
 			identifier: property.nonObject
 			count: 4
-			path: src/generators/model/Generator.php
-
-		-
-			message: '#^Cannot assign new offset to list\<array\<string, mixed\>\>\|string\.$#'
-			identifier: offsetAssign.dimType
-			count: 1
 			path: src/generators/model/Generator.php
 
 		-
