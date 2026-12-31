@@ -14,7 +14,7 @@ on:
       - '.gitignore'
       - '.gitattributes'
       - '.editorconfig'
-      - 'docker-compose.yml'
+      - 'compose.yaml'
       - 'Makefile'
 
   push: *ignore-paths
@@ -47,7 +47,7 @@ jobs:
             fail-fast: false
             matrix:
                 os: [ubuntu-latest]
-                php: ['7.4', '8.0', '8.1', '8.2', '8.3', '8.4', '8.5']
+                php: ['8.3', '8.4', '8.5']
 
         steps:
             - name: Checkout
@@ -85,7 +85,7 @@ jobs:
                 echo "<?php unset(\$config['databases']['pgsql']['fixture']);" > tests/data/config.local.php
 
             - name: Run unit tests with coverage
-              run: vendor/bin/phpunit --coverage-clover=coverage.clover --colors=always
+              run: vendor/bin/phpunit --coverage-clover=coverage.xml --colors=always
 
             - name: Upload coverage to Codecov.
               uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1

@@ -6,6 +6,8 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yii\gii\generators\controller;
 
 use Yii;
@@ -17,7 +19,7 @@ use yii\helpers\StringHelper;
 /**
  * This generator will generate a controller and one or a few action view files.
  *
- * @property-read array $actionIDs An array of action IDs entered by the user.
+ * @property-read string[] $actionIDs An array of action IDs entered by the user.
  * @property-read string $controllerFile The controller class file path.
  * @property-read string $controllerID The controller ID.
  * @property-read string $controllerNamespace The namespace of the controller class.
@@ -50,6 +52,7 @@ class Generator extends \yii\gii\Generator
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function getName()
     {
         return 'Controller Generator';
@@ -58,6 +61,7 @@ class Generator extends \yii\gii\Generator
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function getDescription()
     {
         return 'This generator helps you to quickly generate a new controller class with
@@ -67,6 +71,7 @@ class Generator extends \yii\gii\Generator
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function rules()
     {
         return array_merge(parent::rules(), [
@@ -83,6 +88,7 @@ class Generator extends \yii\gii\Generator
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function attributeLabels()
     {
         return [
@@ -96,6 +102,7 @@ class Generator extends \yii\gii\Generator
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function requiredTemplates()
     {
         return [
@@ -107,6 +114,7 @@ class Generator extends \yii\gii\Generator
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function stickyAttributes()
     {
         return ['baseClass'];
@@ -115,6 +123,7 @@ class Generator extends \yii\gii\Generator
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function hints()
     {
         return [
@@ -138,6 +147,7 @@ class Generator extends \yii\gii\Generator
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function successMessage()
     {
         return 'The controller has been generated successfully.' . $this->getLinkToTry();
@@ -151,7 +161,7 @@ class Generator extends \yii\gii\Generator
      */
     private function getLinkToTry()
     {
-        if (strpos($this->controllerNamespace, Yii::$app->controllerNamespace) !== 0) {
+        if (Yii::$app === null || !str_starts_with($this->controllerNamespace, Yii::$app->controllerNamespace)) {
             return '';
         }
 
@@ -167,6 +177,7 @@ class Generator extends \yii\gii\Generator
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function generate()
     {
         $files = [];
@@ -188,11 +199,11 @@ class Generator extends \yii\gii\Generator
 
     /**
      * Normalizes [[actions]] into an array of action IDs.
-     * @return array an array of action IDs entered by the user
+     * @return string[] an array of action IDs entered by the user
      */
     public function getActionIDs()
     {
-        $actions = array_unique(preg_split('/[\s,]+/', $this->actions, -1, PREG_SPLIT_NO_EMPTY));
+        $actions = array_unique(preg_split('/[\s,]+/', $this->actions, -1, PREG_SPLIT_NO_EMPTY) ?: []);
         sort($actions);
 
         return $actions;
@@ -226,7 +237,7 @@ class Generator extends \yii\gii\Generator
     {
         $subPath = '';
         $controllerNamespace = $this->getControllerNamespace();
-        if (strpos($controllerNamespace, Yii::$app->controllerNamespace) === 0) {
+        if (Yii::$app !== null && str_starts_with($controllerNamespace, Yii::$app->controllerNamespace)) {
             $subPath = substr($controllerNamespace, strlen(Yii::$app->controllerNamespace));
             $subPath = ($subPath !== '') ? str_replace('\\', '/', substr($subPath, 1)) . '/' : '';
         }

@@ -44,7 +44,7 @@ $asset = yii\gii\GiiAsset::register($this);
                         'items' => [
                             ['label' => 'Home', 'url' => ['default/index']],
                             ['label' => 'Help', 'url' => 'https://www.yiiframework.com/doc-2.0/ext-gii-index.html'],
-                            ['label' => 'Application', 'url' => Yii::$app->homeUrl],
+                            ['label' => 'Application', 'url' => \yii\helpers\Url::home()],
                         ]
                     ]);
                     ?>

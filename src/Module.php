@@ -6,6 +6,8 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yii\gii;
 
 use Yii;
@@ -49,7 +51,7 @@ class Module extends \yii\base\Module implements BootstrapInterface
      */
     public $controllerNamespace = 'yii\gii\controllers';
     /**
-     * @var array the list of IPs that are allowed to access this module.
+     * @var string[] the list of IPs that are allowed to access this module.
      * Each array element represents a single IP filter which can be either:
      * - an IP address (e.g. 1.2.3.4),
      * - an address with wildcard (e.g. 192.168.0.*) to represent a network segment
@@ -59,7 +61,7 @@ class Module extends \yii\base\Module implements BootstrapInterface
      */
     public $allowedIPs = ['127.0.0.1', '::1'];
     /**
-     * @var array a list of generator configurations or instances. The array keys
+     * @var array<string, Generator|array{class: class-string<Generator>, ...}|class-string<Generator>> a list of generator configurations or instances. The array keys
      * are the generator IDs (e.g. "crud"), and the array elements are the corresponding generator
      * configurations or the instances.
      *
@@ -87,7 +89,8 @@ class Module extends \yii\base\Module implements BootstrapInterface
     /**
      * {@inheritdoc}
      */
-    public function bootstrap($app)
+    #[\Override]
+    public function bootstrap($app): void
     {
         if ($app instanceof \yii\web\Application) {
             $app->getUrlManager()->addRules([
@@ -107,6 +110,7 @@ class Module extends \yii\base\Module implements BootstrapInterface
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function beforeAction($action)
     {
         if (!parent::beforeAction($action)) {
@@ -118,11 +122,7 @@ class Module extends \yii\base\Module implements BootstrapInterface
         }
 
         foreach (array_merge($this->coreGenerators(), $this->generators) as $id => $config) {
-            if (is_object($config)) {
-                $this->generators[$id] = $config;
-            } else {
-                $this->generators[$id] = Yii::createObject($config);
-            }
+            $this->generators[$id] = $config instanceof Generator ? $config : Yii::createObject($config);
         }
 
         $this->resetGlobalSettings();
@@ -133,7 +133,7 @@ class Module extends \yii\base\Module implements BootstrapInterface
     /**
      * Resets potentially incompatible global settings done in app config.
      */
-    protected function resetGlobalSettings()
+    protected function resetGlobalSettings(): void
     {
         if (Yii::$app instanceof \yii\web\Application) {
             Yii::$app->assetManager->bundles = [];
@@ -141,21 +141,24 @@ class Module extends \yii\base\Module implements BootstrapInterface
     }
 
     /**
-     * @return int whether the module can be accessed by the current user
+     * @return bool whether the module can be accessed by the current user
      */
     protected function checkAccess()
     {
+        if (!Yii::$app instanceof \yii\web\Application) {
+            return false;
+        }
         $ip = Yii::$app->getRequest()->getUserIP();
         foreach ($this->allowedIPs as $filter) {
             if (
                 $filter === '*'
                 || $filter === $ip
                 || (
-                    ($pos = strpos($filter, '*')) !== false
+                    $ip !== null && ($pos = strpos($filter, '*')) !== false
                     && !strncmp($ip, $filter, $pos)
                 )
                 || (
-                    strpos($filter, '/') !== false
+                    $ip !== null && str_contains($filter, '/')
                     && IpHelper::inRange($ip, $filter)
                 )
             ) {
@@ -169,7 +172,7 @@ class Module extends \yii\base\Module implements BootstrapInterface
 
     /**
      * Returns the list of the core code generator configurations.
-     * @return array the list of the core code generator configurations.
+     * @return array<string, array{class: class-string<Generator>}> the list of the core code generator configurations.
      */
     protected function coreGenerators()
     {
@@ -189,7 +192,11 @@ class Module extends \yii\base\Module implements BootstrapInterface
      */
     protected function defaultVersion()
     {
-        $packageInfo = Json::decode(file_get_contents(dirname(__DIR__) . DIRECTORY_SEPARATOR . 'composer.json'));
+        $json = file_get_contents(dirname(__DIR__) . '/composer.json');
+        if ($json === false) {
+            return parent::defaultVersion();
+        }
+        $packageInfo = Json::decode($json);
         $extensionName = $packageInfo['name'];
         if (isset(Yii::$app->extensions[$extensionName])) {
             return Yii::$app->extensions[$extensionName]['version'];

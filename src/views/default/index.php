@@ -1,12 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 use yii\helpers\Html;
 
 /** @var \yii\web\View $this */
-/** @var \yii\gii\Generator[] $generators */
 /** @var string $content */
 
-$generators = Yii::$app->controller->module->generators;
+/** @var \yii\gii\controllers\DefaultController $controller */
+$controller = $this->context;
+/** @var \yii\gii\Generator[] $generators */
+$generators = $controller->module->generators;
 $this->title = 'Welcome to Gii';
 ?>
 <div class="default-index">

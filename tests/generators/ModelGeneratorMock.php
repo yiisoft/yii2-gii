@@ -6,6 +6,8 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yiiunit\gii\generators;
 
 use yii\db\TableSchema;
@@ -18,17 +20,19 @@ use yii\gii\generators\model\Generator;
  */
 class ModelGeneratorMock extends Generator
 {
-    public function defaultTemplate()
+    #[\Override]
+    public function defaultTemplate(): string
     {
         return dirname(__DIR__, 2) . '/src/generators/model/default';
     }
 
-    public function publicGenerateClassName($tableName, $useSchemaName = null)
+    public function publicGenerateClassName(string $tableName, ?bool $useSchemaName = null): string
     {
         return $this->generateClassName($tableName, $useSchemaName);
     }
 
-    public function publicGenerateProperties(TableSchema $table)
+    /** @return array<string, array{type: string, name: string, comment: string|null}> */
+    public function publicGenerateProperties(TableSchema $table): array
     {
         return $this->generateProperties($table);
     }

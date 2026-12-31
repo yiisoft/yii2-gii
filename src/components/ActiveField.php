@@ -6,6 +6,8 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yii\gii\components;
 
 use yii\gii\Generator;
@@ -31,7 +33,8 @@ class ActiveField extends \yii\widgets\ActiveField
     /**
      * {@inheritdoc}
      */
-    public function init()
+    #[\Override]
+    public function init(): void
     {
         parent::init();
         $stickyAttributes = $this->model->stickyAttributes();
@@ -67,7 +70,7 @@ class ActiveField extends \yii\widgets\ActiveField
 
     /**
      * Makes field auto completable
-     * @param array $data auto complete data (array of callables or scalars)
+     * @param string[] $data auto complete data
      * @return $this the field object itself
      */
     public function autoComplete($data)
@@ -88,7 +91,9 @@ class ActiveField extends \yii\widgets\ActiveField
 
     /**
      * {@inheritdoc}
+     * @param array<string, mixed> $options
      */
+    #[\Override]
     public function hint($content, $options = [])
     {
         Html::addCssClass($this->labelOptions, 'help');
@@ -101,7 +106,9 @@ class ActiveField extends \yii\widgets\ActiveField
 
     /**
      * {@inheritdoc}
+     * @param array<string, mixed> $options
      */
+    #[\Override]
     public function checkbox($options = [], $enclosedByLabel = false)
     {
         $this->template = "{input}\n{label}\n{error}";
@@ -113,7 +120,9 @@ class ActiveField extends \yii\widgets\ActiveField
 
     /**
      * {@inheritdoc}
+     * @param array<string, mixed> $options
      */
+    #[\Override]
     public function radio($options = [], $enclosedByLabel = false)
     {
         $this->template = "{input}\n{label}\n{error}";

@@ -3,12 +3,14 @@
 use yii\helpers\Html;
 
 /** @var \yii\web\View $this */
-/** @var \yii\gii\Generator[] $generators */
 /** @var \yii\gii\Generator $activeGenerator */
 /** @var string $content */
 
-$generators = Yii::$app->controller->module->generators;
-$activeGenerator = Yii::$app->controller->generator;
+/** @var \yii\gii\controllers\DefaultController $controller */
+$controller = $this->context;
+/** @var \yii\gii\Generator[] $generators */
+$generators = $controller->module->generators;
+$activeGenerator = $controller->generator;
 ?>
 <?php $this->beginContent('@yii/gii/views/layouts/main.php'); ?>
 <div class="row">

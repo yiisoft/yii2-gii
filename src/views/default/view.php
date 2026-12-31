@@ -9,10 +9,10 @@ use yii\gii\CodeFile;
 /** @var yii\gii\Generator $generator */
 /** @var string $id panel ID */
 /** @var yii\widgets\ActiveForm $form */
-/** @var string $results */
+/** @var string|null $results */
 /** @var bool $hasError */
-/** @var CodeFile[] $files */
-/** @var array $answers */
+/** @var CodeFile[]|null $files */
+/** @var array<string, string>|null $answers */
 
 $this->title = $generator->getName();
 $templates = [];
@@ -42,8 +42,11 @@ foreach ($generator->templates as $name => $path) {
                     'generator' => $generator,
                     'form' => $form,
                 ]) ?>
-                <?= $form->field($generator, 'template')
-                    ->sticky()
+                <?php
+                /** @var ActiveField $templateField */
+                $templateField = $form->field($generator, 'template');
+                ?>
+                <?= $templateField->sticky()
                     ->hint('Please select which set of the templates should be used to generated the code.')
                     ->label('Code Template')
                     ->dropDownList($templates) ?>

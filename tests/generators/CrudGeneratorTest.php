@@ -6,70 +6,41 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yiiunit\gii\generators;
 
+use PHPUnit\Framework\Attributes\TestWith;
 use yii\db\ColumnSchema;
 use yii\gii\generators\crud\Generator;
 use yiiunit\gii\TestCase;
 
-class CrudGeneratorTest extends TestCase
+final class CrudGeneratorTest extends TestCase
 {
-    public function testGenerateColumnFormat(): void
+    #[TestWith(['boolean', 'boolean', 'is_enabled', 'boolean'])]
+    #[TestWith(['string', 'text', 'description', 'ntext'])]
+    #[TestWith(['integer', 'integer', 'create_time', 'datetime'])]
+    #[TestWith(['string', 'string', 'email_address', 'email'])]
+    #[TestWith(['string', 'string', 'hourly', 'text'])]
+    #[TestWith(['string', 'string', 'some_hourly_check', 'text'])]
+    #[TestWith(['string', 'string', 'some_url', 'url'])]
+    #[TestWith(['string', 'string', 'my_url_string', 'url'])]
+    #[TestWith(['string', 'string', 'url_lalala', 'url'])]
+    public function testGenerateColumnFormat(string $phpType, string $type, string $name, string $expected): void
     {
-        $g = new Generator();
-
-        $c = new ColumnSchema(['phpType' => 'boolean', 'type' => 'boolean', 'name' => 'is_enabled']);
-        $this->assertEquals('boolean', $g->generateColumnFormat($c));
-
-        $c = new ColumnSchema(['phpType' => 'string', 'type' => 'text', 'name' => 'description']);
-        $this->assertEquals('ntext', $g->generateColumnFormat($c));
-
-        $c = new ColumnSchema(['phpType' => 'integer', 'type' => 'integer', 'name' => 'create_time']);
-        $this->assertEquals('datetime', $g->generateColumnFormat($c));
-
-        $c = new ColumnSchema(['phpType' => 'string', 'type' => 'string', 'name' => 'email_address']);
-        $this->assertEquals('email', $g->generateColumnFormat($c));
-
-        $c = new ColumnSchema(['phpType' => 'string', 'type' => 'string', 'name' => 'email_address']);
-        $this->assertEquals('email', $g->generateColumnFormat($c));
-
-        // url type and false positive checks for URL
-        $c = new ColumnSchema(['phpType' => 'string', 'type' => 'string', 'name' => 'hourly']);
-        $this->assertEquals('text', $g->generateColumnFormat($c));
-        $c = new ColumnSchema(['phpType' => 'string', 'type' => 'string', 'name' => 'some_hourly_check']);
-        $this->assertEquals('text', $g->generateColumnFormat($c));
-        $c = new ColumnSchema(['phpType' => 'string', 'type' => 'string', 'name' => 'some_url']);
-        $this->assertEquals('url', $g->generateColumnFormat($c));
-        $c = new ColumnSchema(['phpType' => 'string', 'type' => 'string', 'name' => 'my_url_string']);
-        $this->assertEquals('url', $g->generateColumnFormat($c));
-        $c = new ColumnSchema(['phpType' => 'string', 'type' => 'string', 'name' => 'url_lalala']);
-        $this->assertEquals('url', $g->generateColumnFormat($c));
+        $column = new ColumnSchema(compact('phpType', 'type', 'name'));
+        self::assertSame($expected, (new Generator())->generateColumnFormat($column));
     }
 
-    public function testGeneratedControllerId(): void
+    #[TestWith(['\app\controllers\TestController', 'test'])]
+    #[TestWith(['\app\controllers\SomeTestController', 'some-test'])]
+    #[TestWith(['\app\controllers\ATestController', 'a-test'])]
+    #[TestWith(['\app\controllers\YoTestController', 'yo-test'])]
+    #[TestWith(['\app\controllers\ABCTestController', 'a-b-c-test'])]
+    #[TestWith(['\app\controllers\XYTestController', 'x-y-test'])]
+    public function testGeneratedControllerId(string $controllerClass, string $expected): void
     {
-        $g = new Generator();
-        $g->controllerClass = '\app\controllers\TestController';
-        $this->assertEquals('test', $g->getControllerID());
-
-        $g = new Generator();
-        $g->controllerClass = '\app\controllers\SomeTestController';
-        $this->assertEquals('some-test', $g->getControllerID());
-
-        $g = new Generator();
-        $g->controllerClass = '\app\controllers\ATestController';
-        $this->assertEquals('a-test', $g->getControllerID());
-
-        $g = new Generator();
-        $g->controllerClass = '\app\controllers\YoTestController';
-        $this->assertEquals('yo-test', $g->getControllerID());
-
-        $g = new Generator();
-        $g->controllerClass = '\app\controllers\ABCTestController';
-        $this->assertEquals('a-b-c-test', $g->getControllerID());
-
-        $g = new Generator();
-        $g->controllerClass = '\app\controllers\XYTestController';
-        $this->assertEquals('x-y-test', $g->getControllerID());
+        $generator = new Generator(['controllerClass' => $controllerClass]);
+        self::assertSame($expected, $generator->getControllerID());
     }
 }

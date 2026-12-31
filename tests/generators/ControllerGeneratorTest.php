@@ -6,20 +6,24 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yiiunit\gii\generators;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Yii;
+use yii\gii\CodeFile;
 use yii\gii\generators\controller\Generator as ControllerGenerator;
 use yii\helpers\FileHelper;
 use yiiunit\gii\GiiTestCase;
 
 /**
  * ControllerGeneratorTest checks that Gii controller generator produces valid results
- * @group gii
  */
-class ControllerGeneratorTest extends GiiTestCase
+final class ControllerGeneratorTest extends GiiTestCase
 {
-    public function controllerData()
+    /** @return list<array{string, list<string>}> */
+    public static function controllerData(): array
     {
         return [
             ['\app\runtime\controllers\ProductController', ['ProductController.php', 'index.php']],
@@ -27,10 +31,9 @@ class ControllerGeneratorTest extends GiiTestCase
         ];
     }
 
-    /**
-     * @dataProvider controllerData
-     */
-    public function testSimpleWithNamespace($controllerClass, $expectedNames)
+    /** @param list<string> $expectedNames */
+    #[DataProvider('controllerData')]
+    public function testSimpleWithNamespace(string $controllerClass, array $expectedNames): void
     {
         FileHelper::createDirectory(Yii::getAlias('@app/runtime/controllers'));
 
@@ -39,13 +42,11 @@ class ControllerGeneratorTest extends GiiTestCase
         $generator->controllerClass = $controllerClass;
 
         $valid = $generator->validate();
-        $this->assertTrue($valid, print_r($generator->getErrors(), true));
+        self::assertTrue($valid, print_r($generator->getErrors(), true));
 
         $files = $generator->generate();
-        $fileNames = array_map(function ($f) {
-            return basename($f->path);
-        }, $files);
+        $fileNames = array_map(static fn (CodeFile $file): string => basename($file->path), $files);
         sort($fileNames);
-        $this->assertEquals($expectedNames, $fileNames);
+        self::assertSame($expectedNames, $fileNames);
     }
 }

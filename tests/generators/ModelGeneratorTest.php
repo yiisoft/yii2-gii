@@ -6,36 +6,39 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yiiunit\gii\generators;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use yii\db\mysql\ColumnSchema;
 use yii\db\TableSchema;
+use yii\gii\CodeFile;
 use yii\gii\generators\model\Generator as ModelGenerator;
 use yiiunit\gii\GiiTestCase;
 
 /**
+ * @phpstan-type Relation array{name: string, relation: string, expected: bool}
+ * @phpstan-type Column array{columnName: string, propertyRow: string}
+ *
  * ModelGeneratorTest checks that Gii model generator produces valid results
- * @group gii
  */
-class ModelGeneratorTest extends GiiTestCase
+final class ModelGeneratorTest extends GiiTestCase
 {
-    public function testDefaultuseClassConstant(): void
+    public function testDefaultUseClassConstant(): void
     {
         $generator = new ModelGenerator();
-        $this->assertEquals(
-            PHP_MAJOR_VERSION > 5  || (PHP_MAJOR_VERSION === 5 && PHP_MINOR_VERSION > 4),
-            $generator->useClassConstant
-        );
+        self::assertTrue($generator->useClassConstant);
 
         $generator = new ModelGenerator([
             'useClassConstant' => false,
         ]);
-        $this->assertFalse($generator->useClassConstant);
+        self::assertFalse($generator->useClassConstant);
 
         $generator = new ModelGenerator([
             'useClassConstant' => true,
         ]);
-        $this->assertTrue($generator->useClassConstant);
+        self::assertTrue($generator->useClassConstant);
     }
 
     public function testAll(): void
@@ -47,16 +50,16 @@ class ModelGeneratorTest extends GiiTestCase
         $generator->queryNs = 'application\models';
 
         $valid = $generator->validate();
-        $this->assertFalse($valid);
-        $this->assertEquals($generator->getFirstError('queryNs'), 'Namespace must be associated with an existing directory.');
+        self::assertFalse($valid);
+        self::assertSame('Namespace must be associated with an existing directory.', $generator->getFirstError('queryNs'));
 
         $generator->queryNs = 'app\models';
 
         $valid = $generator->validate();
-        $this->assertTrue($valid, 'Validation failed: ' . print_r($generator->getErrors(), true));
+        self::assertTrue($valid, 'Validation failed: ' . print_r($generator->getErrors(), true));
 
         $files = $generator->generate();
-        $this->assertEquals(12, count($files));
+        self::assertCount(12, $files);
         $expectedNames = [
             'Attribute.php',
             'BlogRtl.php',
@@ -71,17 +74,24 @@ class ModelGeneratorTest extends GiiTestCase
             'Supplier.php',
             'UserRtl.php',
         ];
-        $fileNames = array_map(function ($f) {
-            return basename($f->path);
-        }, $files);
+        $fileNames = array_map(static fn (CodeFile $file): string => basename($file->path), $files);
         sort($fileNames);
-        $this->assertEquals($expectedNames, $fileNames);
+        self::assertSame($expectedNames, $fileNames);
     }
 
-    /**
-     * @return array
-     */
-    public function relationsProvider(): array
+    public function testInverseRelations(): void
+    {
+        $generator = new ModelGenerator([
+            'tableName' => 'category_photo',
+            'generateRelations' => ModelGenerator::RELATIONS_ALL_INVERSE,
+        ]);
+
+        $code = $generator->generate()[0]->content;
+        self::assertStringContainsString("->hasOne(Category::class, ['id' => 'category_id'])->inverseOf('categoryPhotos');", $code);
+    }
+
+    /** @return list<array{string, string, bool, list<Relation>, 4?: bool}> */
+    public static function relationsProvider(): array
     {
         return [
             ['category', 'Category.php', false, [
@@ -223,15 +233,9 @@ class ModelGeneratorTest extends GiiTestCase
         ];
     }
 
-    /**
-     * @dataProvider relationsProvider
-     * @param $tableName string
-     * @param $fileName string
-     * @param $useClassConstant bool
-     * @param $relations array
-     * @param $fromDestTable bool
-     */
-    public function testRelations($tableName, $fileName, $useClassConstant, $relations, $fromDestTable = false): void
+    /** @param list<Relation> $relations */
+    #[DataProvider('relationsProvider')]
+    public function testRelations(string $tableName, string $fileName, bool $useClassConstant, array $relations, bool $fromDestTable = false): void
     {
         $generator = new ModelGenerator();
         $generator->template = 'default';
@@ -241,31 +245,23 @@ class ModelGeneratorTest extends GiiTestCase
         $generator->tableName = $tableName;
 
         $files = $generator->generate();
-        $this->assertEquals(1, count($files));
-        $this->assertEquals($fileName, basename($files[0]->path));
+        self::assertCount(1, $files);
+        self::assertSame($fileName, basename($files[0]->path));
 
         $code = $files[0]->content;
         foreach ($relations as $relation) {
-            $found = strpos($code, $relation['relation']) !== false;
-            $this->assertTrue(
-                $relation['expected'] === $found,
-                "Relation \"{$relation['relation']}\" should"
-                . ($relation['expected'] ? '' : ' not') . " be there:\n" . $code
-            );
-
-            $found = strpos($code, $relation['name']) !== false;
-            $this->assertTrue(
-                $relation['expected'] === $found,
-                "Relation Name \"{$relation['name']}\" should"
-                . ($relation['expected'] ? '' : ' not') . " be there:\n" . $code
-            );
+            foreach ([$relation['name'], $relation['relation']] as $fragment) {
+                if ($relation['expected']) {
+                    self::assertStringContainsString($fragment, $code);
+                } else {
+                    self::assertStringNotContainsString($fragment, $code);
+                }
+            }
         }
     }
 
-    /**
-     * @return array
-     */
-    public function rulesProvider(): array
+    /** @return list<array{string, string, bool, list<string>}> */
+    public static function rulesProvider(): array
     {
         return [
             ['category_photo', 'CategoryPhoto.php', false, [
@@ -296,15 +292,9 @@ class ModelGeneratorTest extends GiiTestCase
         ];
     }
 
-    /**
-     * @dataProvider rulesProvider
-     *
-     * @param $tableName string
-     * @param $fileName string
-     * @param $useClassConstant bool
-     * @param $rules array
-     */
-    public function testRules($tableName, $fileName, $useClassConstant, $rules): void
+    /** @param list<string> $rules */
+    #[DataProvider('rulesProvider')]
+    public function testRules(string $tableName, string $fileName, bool $useClassConstant, array $rules): void
     {
         $generator = new ModelGenerator();
         $generator->template = 'default';
@@ -312,13 +302,12 @@ class ModelGeneratorTest extends GiiTestCase
         $generator->useClassConstant = $useClassConstant;
 
         $files = $generator->generate();
-        $this->assertEquals(1, count($files));
-        $this->assertEquals($fileName, basename($files[0]->path));
+        self::assertCount(1, $files);
+        self::assertSame($fileName, basename($files[0]->path));
 
         $code = $files[0]->content;
         foreach ($rules as $rule) {
-            $location = strpos($code, $rule);
-            $this->assertTrue($location !== false, "Rule \"{$rule}\" should be there:\n" . $code);
+            self::assertStringContainsString($rule, $code);
         }
     }
 
@@ -342,7 +331,7 @@ class ModelGeneratorTest extends GiiTestCase
 
         foreach ($tableNames as $tableName => $expectedClassName) {
             $generatedClassName = $modelGenerator->publicGenerateClassName($tableName);
-            $this->assertEquals($expectedClassName, $generatedClassName);
+            self::assertSame($expectedClassName, $generatedClassName);
         }
     }
 
@@ -368,7 +357,7 @@ class ModelGeneratorTest extends GiiTestCase
 
         foreach ($tableNames as $tableName => $expectedClassName) {
             $generatedClassName = $modelGenerator->publicGenerateClassName($tableName);
-            $this->assertEquals($expectedClassName, $generatedClassName);
+            self::assertSame($expectedClassName, $generatedClassName);
         }
     }
 
@@ -389,7 +378,7 @@ class ModelGeneratorTest extends GiiTestCase
 
         foreach ($tableNames as $tableName => $expectedClassName) {
             $generatedClassName = $modelGenerator->publicGenerateClassName($tableName);
-            $this->assertEquals($expectedClassName, $generatedClassName);
+            self::assertSame($expectedClassName, $generatedClassName);
         }
     }
 
@@ -409,11 +398,12 @@ class ModelGeneratorTest extends GiiTestCase
 
         foreach ($tableNames as $tableName => $expectedClassName) {
             $generatedClassName = $modelGenerator->publicGenerateClassName($tableName);
-            $this->assertEquals($expectedClassName, $generatedClassName);
+            self::assertSame($expectedClassName, $generatedClassName);
         }
     }
 
-    public function tablePropertiesProvider(): array
+    /** @return list<array{tableName: string, columns: list<Column>}> */
+    public static function tablePropertiesProvider(): array
     {
         return [
             [
@@ -463,13 +453,9 @@ class ModelGeneratorTest extends GiiTestCase
         ];
     }
 
-    /**
-     * @dataProvider tablePropertiesProvider
-     *
-     * @param string $tableName
-     * @param array $columns
-     */
-    public function testGenerateProperties($tableName, $columns): void
+    /** @param list<Column> $columns */
+    #[DataProvider('tablePropertiesProvider')]
+    public function testGenerateProperties(string $tableName, array $columns): void
     {
         $generator = new ModelGenerator();
         $generator->template = 'default';
@@ -479,11 +465,7 @@ class ModelGeneratorTest extends GiiTestCase
 
         $code = $files[0]->content;
         foreach ($columns as $column) {
-            $location = strpos($code, $column['propertyRow']);
-            $this->assertTrue(
-                $location !== false,
-                "Column \"{$column['columnName']}\" properties should be there:\n" . $column['propertyRow']
-            );
+            self::assertStringContainsString($column['propertyRow'], $code, $column['columnName']);
         }
     }
 
@@ -522,8 +504,8 @@ class ModelGeneratorTest extends GiiTestCase
         ];
 
         $properties = $generator->publicGenerateProperties($schema);
-        $this->assertSame('string', $properties['amount']['type']);
-        $this->assertSame('string|null', $properties['fee']['type']);
+        self::assertSame('string', $properties['amount']['type']);
+        self::assertSame('string|null', $properties['fee']['type']);
 
         $params = [
             'tableName' => $schema->name,
@@ -539,8 +521,8 @@ class ModelGeneratorTest extends GiiTestCase
         ];
 
         $code = $generator->render('model.php', $params);
-        $this->assertStringContainsString('* @property string $amount', $code);
-        $this->assertStringContainsString('* @property string|null $fee', $code);
+        self::assertStringContainsString('* @property string $amount', $code);
+        self::assertStringContainsString('* @property string|null $fee', $code);
     }
 
     public function testEnum(): void
@@ -562,51 +544,35 @@ class ModelGeneratorTest extends GiiTestCase
             'relationsClassHints' => [],
             'enum' => $generator->getEnum($tableSchema->columns),
         ];
+        $generator->baseClass = EnumModel::class;
         $codeFile = $generator->render('model.php', $params);
 
-        /**
-         * Fix class code for eval - remove ?php, namespace and use Yii
-         */
-        $classCode = str_replace('<?php', '', $codeFile);
-        $classCode = str_replace('namespace app\models;', '', $classCode);
-        $classCode = str_replace('use Yii;', '', $classCode);
-
-        /**
-         * Add method getTableSchema for setting test schema
-         */
-        $classCode = substr($classCode, 0, strrpos($classCode, "\n"));
-        $classCode = substr($classCode, 0, strrpos($classCode, "\n"));
-        $classCode .= '
-    public static $testTableSchema;
-    public static function getTableSchema(){
-        return self::$testTableSchema;
-    }
-}
-        ';
-        if (!class_exists('TestEnumModel')) {
-            eval($classCode);
+        $class = $generator->ns . '\\' . $params['className'];
+        if (!class_exists($class, false)) {
+            eval(substr($codeFile, strlen('<?php')));
         }
 
-        $testEnumModel = new \TestEnumModel();
-        $testEnumModel::$testTableSchema = $this->createEnumTableSchema();
+        $testEnumModel = new $class();
+        self::assertInstanceOf(EnumModel::class, $testEnumModel);
+        $testEnumModel::$testTableSchema = $tableSchema;
 
         /** test assigning and method is... */
-        $testEnumModel->type = \TestEnumModel::TYPE_CLIENT;
-        $this->assertTrue($testEnumModel->isTypeClient());
-        $this->assertFalse($testEnumModel->isTypeConsignees());
+        $testEnumModel->type = constant($class . '::TYPE_CLIENT');
+        self::assertTrue($testEnumModel->isTypeClient());
+        self::assertFalse($testEnumModel->isTypeConsignees());
 
-        $testEnumModel->type = \TestEnumModel::TYPE_CONSIGNEES;
-        $this->assertFalse($testEnumModel->isTypeClient());
-        $this->assertTrue($testEnumModel->isTypeConsignees());
-        $this->assertEquals(\TestEnumModel::TYPE_CONSIGNEES, $testEnumModel->displayType());
+        $testEnumModel->type = constant($class . '::TYPE_CONSIGNEES');
+        self::assertFalse($testEnumModel->isTypeClient());
+        self::assertTrue($testEnumModel->isTypeConsignees());
+        self::assertSame(constant($class . '::TYPE_CONSIGNEES'), $testEnumModel->displayType());
 
         /** test validate */
-        $this->assertTrue($testEnumModel->validate());
+        self::assertTrue($testEnumModel->validate());
         $testEnumModel->type = '11111';
-        $this->assertFalse($testEnumModel->validate());
+        self::assertFalse($testEnumModel->validate());
     }
 
-    public function createEnumTableSchema()
+    private function createEnumTableSchema(): TableSchema
     {
         $schema = new TableSchema();
         $schema->name = 'company_type';

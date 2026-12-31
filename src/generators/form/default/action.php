@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * This is the template for generating an action view file.
  */
@@ -12,9 +14,9 @@ use yii\helpers\Inflector;
 echo "<?php\n";
 ?>
 
-public function action<?= Inflector::id2camel(trim(basename($generator->viewName), '_')) ?>()
+public function action<?= Inflector::id2camel(trim(basename((string) $generator->viewName), '_')) ?>()
 {
-    $model = new \<?= ltrim($generator->modelClass, '\\') ?><?= empty($generator->scenarioName) ? '()' : "(['scenario' => '{$generator->scenarioName}'])" ?>;
+    $model = new \<?= ltrim((string) $generator->modelClass, '\\') ?><?= empty($generator->scenarioName) ? '()' : "(['scenario' => '{$generator->scenarioName}'])" ?>;
 
     if ($model->load(Yii::$app->request->post())) {
         if ($model->validate()) {
@@ -23,7 +25,7 @@ public function action<?= Inflector::id2camel(trim(basename($generator->viewName
         }
     }
 
-    return $this->render('<?= basename($generator->viewName) ?>', [
+    return $this->render('<?= basename((string) $generator->viewName) ?>', [
         'model' => $model,
     ]);
 }

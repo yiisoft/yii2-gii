@@ -6,19 +6,23 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yiiunit\gii;
 
-use Yii;
+use PHPUnit\Framework\Attributes\Group;
+use yii\db\Connection;
 use yii\helpers\FileHelper;
 
 /**
  * GiiTestCase is the base class for all gii related test cases
- * @group gii
  */
-class GiiTestCase extends TestCase
+#[Group('gii')]
+abstract class GiiTestCase extends TestCase
 {
-    protected $driverName = 'sqlite';
+    protected string $driverName = 'sqlite';
 
+    #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
@@ -31,28 +35,24 @@ class GiiTestCase extends TestCase
         $pdo_database = 'pdo_' . $this->driverName;
 
         if (!extension_loaded('pdo') || !extension_loaded($pdo_database)) {
-            $this->markTestSkipped('pdo and ' . $pdo_database . ' extension are required.');
+            self::markTestSkipped('pdo and ' . $pdo_database . ' extension are required.');
         }
 
-        $this->mockApplication([
+        $app = $this->mockApplication([
             'components' => [
                 'db' => [
-                    'class' => isset($config['class']) ? $config['class'] : 'yii\db\Connection',
+                    'class' => $config['class'] ?? Connection::class,
                     'dsn' => $config['dsn'],
-                    'username' => isset($config['username']) ? $config['username'] : null,
-                    'password' => isset($config['password']) ? $config['password'] : null,
+                    'username' => $config['username'] ?? null,
+                    'password' => $config['password'] ?? null,
                 ],
             ],
         ]);
 
         if (isset($config['fixture'])) {
-            Yii::$app->db->open();
-            $lines = explode(';', file_get_contents($config['fixture']));
-            foreach ($lines as $line) {
-                if (trim($line) !== '') {
-                    Yii::$app->db->pdo->exec($line);
-                }
-            }
+            $sql = file_get_contents($config['fixture']);
+            self::assertNotFalse($sql);
+            $app->db->getMasterPdo()->exec($sql);
         }
     }
 }

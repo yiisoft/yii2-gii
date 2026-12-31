@@ -1,12 +1,14 @@
 <?php
 
+declare(strict_types=1);
+
 use yii\gii\CodeFile;
 use yii\helpers\Html;
 
 /** @var \yii\web\View $this */
 /** @var \yii\gii\Generator $generator */
 /** @var CodeFile[] $files */
-/** @var array $answers */
+/** @var array<string, string>|null $answers */
 /** @var string $id panel ID */
 
 ?>

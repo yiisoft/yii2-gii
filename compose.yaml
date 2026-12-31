@@ -1,0 +1,41 @@
+---
+
+services:
+
+  postgres:
+    image: postgres:9.6@sha256:15055f7b681334cbf0212b58e510148b1b23973639e3904260fb41fa0761a103
+    networks:
+      - yii2-gii
+    environment:
+      POSTGRES_DB: yiitest
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "yiitest"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
+  php:
+    depends_on:
+      postgres:
+        condition: service_healthy
+    image: "yiisoftware/yii2-php:${PHP_VERSION:-8.3}-apache"
+    networks:
+      - yii2-gii
+    volumes:
+      - .:/app # Mount source-code for development
+    environment:
+      GII_PGSQL_HOST: postgres
+      XDEBUG_MODE: ${XDEBUG_MODE:-coverage} # Setup "debug" to enable debugging
+      XDEBUG_CONFIG: "client_host=host.docker.internal"
+      XDEBUG_TRIGGER: ${XDEBUG_TRIGGER:-yes}
+    command: >
+      bash -c "
+      docker-php-ext-enable xdebug;
+      apache2-foreground"
+
+networks:
+  yii2-gii:
+    driver: bridge
+    name: yii2-gii

@@ -6,6 +6,8 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yii\gii\generators\module;
 
 use yii\gii\CodeFile;
@@ -40,6 +42,7 @@ class Generator extends \yii\gii\Generator
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function getName()
     {
         return 'Module Generator';
@@ -48,6 +51,7 @@ class Generator extends \yii\gii\Generator
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function getDescription()
     {
         return 'This generator helps you to generate the skeleton code needed by a Yii module.';
@@ -56,6 +60,7 @@ class Generator extends \yii\gii\Generator
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function rules()
     {
         return array_merge(parent::rules(), [
@@ -70,6 +75,7 @@ class Generator extends \yii\gii\Generator
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function attributeLabels()
     {
         return array_merge(
@@ -84,6 +90,7 @@ class Generator extends \yii\gii\Generator
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function hints()
     {
         return array_merge(
@@ -98,9 +105,10 @@ class Generator extends \yii\gii\Generator
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function successMessage()
     {
-        if (Yii::$app->hasModule($this->moduleID)) {
+        if (Yii::$app?->hasModule($this->moduleID)) {
             $link = Html::a('try it now', Yii::$app->getUrlManager()->createUrl($this->moduleID), ['target' => '_blank']);
 
             return "The module has been generated successfully. You may $link.";
@@ -127,6 +135,7 @@ EOD;
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function requiredTemplates()
     {
         return ['module.php', 'controller.php', 'view.php'];
@@ -135,6 +144,7 @@ EOD;
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function generate()
     {
         $files = [];
@@ -158,7 +168,7 @@ EOD;
     /**
      * Validates [[moduleClass]] to make sure it is a fully qualified class name.
      */
-    public function validateModuleClass()
+    public function validateModuleClass(): void
     {
         if (empty($this->moduleClass) || substr_compare($this->moduleClass, '\\', -1, 1) === 0) {
             $this->addError('moduleClass', 'Module class name must not be empty. Please enter a fully qualified class name. e.g. "app\modules\admin\Module".');
@@ -173,7 +183,7 @@ EOD;
      */
     public function getModulePath()
     {
-        return Yii::getAlias('@' . str_replace('\\', '/', substr($this->moduleClass, 0, strrpos($this->moduleClass, '\\'))));
+        return Yii::getAlias('@' . str_replace('\\', '/', \yii\helpers\StringHelper::dirname($this->moduleClass)));
     }
 
     /**
@@ -181,6 +191,6 @@ EOD;
      */
     public function getControllerNamespace()
     {
-        return substr($this->moduleClass, 0, strrpos($this->moduleClass, '\\')) . '\controllers';
+        return \yii\helpers\StringHelper::dirname($this->moduleClass) . '\controllers';
     }
 }

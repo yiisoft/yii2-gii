@@ -6,6 +6,8 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yii\gii\generators\crud;
 
 use Yii;
@@ -33,7 +35,7 @@ use yii\web\Controller;
 class Generator extends \yii\gii\Generator
 {
     /**
-     * @var string
+     * @var class-string<BaseActiveRecord>
      */
     public $modelClass;
     /**
@@ -71,6 +73,7 @@ class Generator extends \yii\gii\Generator
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function getName()
     {
         return 'CRUD Generator';
@@ -79,6 +82,7 @@ class Generator extends \yii\gii\Generator
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function getDescription()
     {
         return 'This generator generates a controller and views that implement CRUD (Create, Read, Update, Delete)
@@ -88,6 +92,7 @@ class Generator extends \yii\gii\Generator
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function rules()
     {
         return array_merge(parent::rules(), [
@@ -111,6 +116,7 @@ class Generator extends \yii\gii\Generator
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function attributeLabels()
     {
         return array_merge(parent::attributeLabels(), [
@@ -127,6 +133,7 @@ class Generator extends \yii\gii\Generator
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function hints()
     {
         return array_merge(parent::hints(), [
@@ -154,6 +161,7 @@ class Generator extends \yii\gii\Generator
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function requiredTemplates()
     {
         return ['controller.php'];
@@ -162,6 +170,7 @@ class Generator extends \yii\gii\Generator
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function stickyAttributes()
     {
         return array_merge(parent::stickyAttributes(), ['baseControllerClass', 'indexWidgetType']);
@@ -170,10 +179,10 @@ class Generator extends \yii\gii\Generator
     /**
      * Checks if model class is valid
      */
-    public function validateModelClass()
+    public function validateModelClass(): void
     {
         $class = $this->modelClass;
-        if (!method_exists($class, 'primaryKey') || !$class::primaryKey()) {
+        if (!$class::primaryKey()) {
             $this->addError('modelClass', "The table associated with $class must have primary key(s).");
         }
     }
@@ -181,6 +190,7 @@ class Generator extends \yii\gii\Generator
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function generate()
     {
         $controllerFile = Yii::getAlias('@' . str_replace('\\', '/', ltrim($this->controllerClass, '\\')) . '.php');
@@ -346,7 +356,7 @@ class Generator extends \yii\gii\Generator
 
     /**
      * Generates validation rules for the search model.
-     * @return array the generated validation rules
+     * @return string[] the generated validation rules
      */
     public function generateSearchRules()
     {
@@ -429,7 +439,7 @@ class Generator extends \yii\gii\Generator
 
     /**
      * Generates search conditions
-     * @return array
+     * @return string[]
      */
     public function generateSearchConditions()
     {
@@ -583,7 +593,6 @@ class Generator extends \yii\gii\Generator
 
     /**
      * @return string|null driver name of modelClass db connection.
-     * In case db is not instance of \yii\db\Connection null will be returned.
      * @since 2.0.6
      */
     protected function getClassDbDriverName()
@@ -591,7 +600,7 @@ class Generator extends \yii\gii\Generator
         if (is_subclass_of($this->modelClass, '\yii\db\ActiveRecord')) {
             $class = $this->modelClass;
             $db = $class::getDb();
-            return $db instanceof \yii\db\Connection ? $db->driverName : null;
+            return $db->driverName;
         }
 
         return null;

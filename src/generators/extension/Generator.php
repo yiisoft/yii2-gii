@@ -6,6 +6,8 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yii\gii\generators\extension;
 
 use Yii;
@@ -15,7 +17,6 @@ use yii\gii\CodeFile;
  * This generator will generate the skeleton files needed by an extension.
  *
  * @property-read string $keywordsArrayJson A json encoded array with the given keywords.
- * @property-read bool $outputPath The directory that contains the module class.
  * @property-read string $name
  *
  * @author Tobias Munk <schmunk@usrbin.de>
@@ -23,22 +24,23 @@ use yii\gii\CodeFile;
  */
 class Generator extends \yii\gii\Generator
 {
-    public $vendorName;
-    public $packageName = 'yii2-';
-    public $namespace;
-    public $type = 'yii2-extension';
-    public $keywords = 'yii2,extension';
-    public $title;
-    public $description;
-    public $outputPath = '@app/runtime/tmp-extensions';
-    public $license;
-    public $authorName;
-    public $authorEmail;
+    public ?string $vendorName = null;
+    public string $packageName = 'yii2-';
+    public ?string $namespace = null;
+    public string $type = 'yii2-extension';
+    public string $keywords = 'yii2,extension';
+    public ?string $title = null;
+    public ?string $description = null;
+    public string $outputPath = '@app/runtime/tmp-extensions';
+    public ?string $license = null;
+    public ?string $authorName = null;
+    public ?string $authorEmail = null;
 
 
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function getName()
     {
         return 'Extension Generator';
@@ -47,6 +49,7 @@ class Generator extends \yii\gii\Generator
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function getDescription()
     {
         return 'This generator helps you to generate the files needed by a Yii extension.';
@@ -55,6 +58,7 @@ class Generator extends \yii\gii\Generator
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function rules()
     {
         return array_merge(
@@ -97,6 +101,7 @@ class Generator extends \yii\gii\Generator
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function attributeLabels()
     {
         return [
@@ -109,6 +114,7 @@ class Generator extends \yii\gii\Generator
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function hints()
     {
         return [
@@ -125,6 +131,7 @@ class Generator extends \yii\gii\Generator
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function stickyAttributes()
     {
         return ['vendorName', 'outputPath', 'authorName', 'authorEmail'];
@@ -133,6 +140,7 @@ class Generator extends \yii\gii\Generator
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function successMessage()
     {
         $outputPath = realpath(\Yii::getAlias($this->outputPath));
@@ -191,6 +199,7 @@ EOD;
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function requiredTemplates()
     {
         return ['composer.json', 'AutoloadExample.php', 'README.md'];
@@ -199,6 +208,7 @@ EOD;
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function generate()
     {
         $files = [];
@@ -220,7 +230,7 @@ EOD;
     }
 
     /**
-     * @return bool the directory that contains the module class
+     * @return string the output directory
      */
     public function getOutputPath()
     {
@@ -232,11 +242,11 @@ EOD;
      */
     public function getKeywordsArrayJson()
     {
-        return json_encode(explode(',', $this->keywords), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        return json_encode(explode(',', $this->keywords), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
     }
 
     /**
-     * @return array options for type drop-down
+     * @return array<string, string> options for type drop-down
      */
     public function optsType()
     {
@@ -249,7 +259,7 @@ EOD;
     }
 
     /**
-     * @return array options for license drop-down
+     * @return array<string, string> options for license drop-down
      */
     public function optsLicense()
     {

@@ -6,6 +6,8 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yii\gii\generators\model;
 
 use Yii;
@@ -25,6 +27,11 @@ use yii\helpers\StringHelper;
 /**
  * This generator will generate one or multiple ActiveRecord classes for the specified database table.
  *
+ * @phpstan-type Relation array{string, string, bool, 3?: string}
+ * @phpstan-type Relations array<string, array<string, Relation>>
+ * @phpstan-type ForeignKey array{array<int|string, string>, string}
+ * @phpstan-type ForeignKeyPairs list<array{ForeignKey, ForeignKey}>
+ *
  * @property-read string $tablePrefix
  * @property-read string $name
  *
@@ -33,14 +40,14 @@ use yii\helpers\StringHelper;
  */
 class Generator extends \yii\gii\Generator
 {
-    public const RELATIONS_NONE = 'none';
-    public const RELATIONS_ALL = 'all';
-    public const RELATIONS_ALL_INVERSE = 'all-inverse';
-    public const JUNCTION_RELATION_VIA_TABLE = 'table';
-    public const JUNCTION_RELATION_VIA_MODEL = 'model';
+    public const string RELATIONS_NONE = 'none';
+    public const string RELATIONS_ALL = 'all';
+    public const string RELATIONS_ALL_INVERSE = 'all-inverse';
+    public const string JUNCTION_RELATION_VIA_TABLE = 'table';
+    public const string JUNCTION_RELATION_VIA_MODEL = 'model';
 
-    public $db = 'db';
-    public $ns = 'app\models';
+    public string $db = 'db';
+    public string $ns = 'app\models';
     /**
      * @var string
      */
@@ -50,21 +57,21 @@ class Generator extends \yii\gii\Generator
      */
     public $modelClass = '';
     /**
-     * @var string
+     * @var class-string<ActiveRecord>
      */
     public $baseClass = 'yii\db\ActiveRecord';
-    public $generateRelations = self::RELATIONS_ALL;
-    public $generateJunctionRelationMode = self::JUNCTION_RELATION_VIA_TABLE;
-    public $useClassConstant;
-    public $generateRelationsFromCurrentSchema = true;
-    public $generateRelationNameFromDestinationTable = false;
-    public $generateLabelsFromComments = false;
-    public $useTablePrefix = false;
-    public $standardizeCapitals = false;
-    public $singularize = false;
-    public $useSchemaName = true;
-    public $generateQuery = false;
-    public $queryNs = 'app\models';
+    public string $generateRelations = self::RELATIONS_ALL;
+    public string $generateJunctionRelationMode = self::JUNCTION_RELATION_VIA_TABLE;
+    public bool $useClassConstant = true;
+    public bool $generateRelationsFromCurrentSchema = true;
+    public bool $generateRelationNameFromDestinationTable = false;
+    public bool $generateLabelsFromComments = false;
+    public bool $useTablePrefix = false;
+    public bool $standardizeCapitals = false;
+    public bool $singularize = false;
+    public bool $useSchemaName = true;
+    public bool $generateQuery = false;
+    public string $queryNs = 'app\models';
     /**
      * @var string|null
      */
@@ -84,18 +91,10 @@ class Generator extends \yii\gii\Generator
     protected $classNames = [];
 
 
-    public function init()
-    {
-        parent::init();
-
-        if ($this->useClassConstant === null) {
-            $this->useClassConstant = PHP_VERSION_ID >= 50500;
-        }
-    }
-
     /**
      * @inheritdoc
      */
+    #[\Override]
     public function getName()
     {
         return 'Model Generator';
@@ -104,6 +103,7 @@ class Generator extends \yii\gii\Generator
     /**
      * @inheritdoc
      */
+    #[\Override]
     public function getDescription()
     {
         return 'This generator generates an ActiveRecord class for the specified database table.';
@@ -112,6 +112,7 @@ class Generator extends \yii\gii\Generator
     /**
      * @inheritdoc
      */
+    #[\Override]
     public function rules()
     {
         return array_merge(parent::rules(), [
@@ -146,6 +147,7 @@ class Generator extends \yii\gii\Generator
     /**
      * @inheritdoc
      */
+    #[\Override]
     public function attributeLabels()
     {
         return array_merge(parent::attributeLabels(), [
@@ -173,6 +175,7 @@ class Generator extends \yii\gii\Generator
     /**
      * @inheritdoc
      */
+    #[\Override]
     public function hints()
     {
         return array_merge(parent::hints(), [
@@ -224,6 +227,7 @@ class Generator extends \yii\gii\Generator
     /**
      * @inheritdoc
      */
+    #[\Override]
     public function autoCompleteData()
     {
         $db = $this->getDbConnection();
@@ -241,6 +245,7 @@ class Generator extends \yii\gii\Generator
     /**
      * @inheritdoc
      */
+    #[\Override]
     public function requiredTemplates()
     {
         $templates = ['model.php'];
@@ -254,6 +259,7 @@ class Generator extends \yii\gii\Generator
     /**
      * @inheritdoc
      */
+    #[\Override]
     public function stickyAttributes()
     {
         return array_merge(
@@ -291,17 +297,19 @@ class Generator extends \yii\gii\Generator
     /**
      * @inheritdoc
      */
+    #[\Override]
     public function generate()
     {
         $files = [];
         $relations = $this->generateRelations();
-        $db = $this->getDbConnection();
+        $db = $this->requireDbConnection();
         foreach ($this->getTableNames() as $tableName) {
             // model:
             $modelClassName = $this->generateClassName($tableName);
             $queryClassName = $this->generateQuery ? $this->generateQueryClassName($modelClassName) : false;
             $tableRelations = isset($relations[$tableName]) ? $relations[$tableName] : [];
-            $tableSchema = $db->getTableSchema($tableName);
+            $tableSchema = $db->getTableSchema($tableName)
+                ?? throw new InvalidConfigException("Table '$tableName' does not exist.");
             $params = [
                 'tableName' => $tableName,
                 'className' => $modelClassName,
@@ -336,7 +344,7 @@ class Generator extends \yii\gii\Generator
     /**
      * Generates the properties for the specified table.
      * @param \yii\db\TableSchema $table the table schema
-     * @return array the generated properties (property => type)
+     * @return array<string, array{type: string, name: string, comment: string|null}> the generated properties
      * @since 2.0.6
      */
     protected function generateProperties($table)
@@ -387,7 +395,7 @@ class Generator extends \yii\gii\Generator
     /**
      * Generates the attribute labels for the specified table.
      * @param \yii\db\TableSchema $table the table schema
-     * @return array the generated attribute labels (name => label)
+     * @return array<string, string> the generated attribute labels (name => label)
      */
     public function generateLabels($table)
     {
@@ -411,9 +419,9 @@ class Generator extends \yii\gii\Generator
 
     /**
      * Generates the relation class hints for the relation methods
-     * @param array $relations the relation array for single table
+     * @param array<string, Relation> $relations the relation array for single table
      * @param bool $generateQuery generates ActiveQuery class (for ActiveQuery namespace available)
-     * @return array
+     * @return array<string, string>
      * @since 2.1.4
      */
     public function generateRelationsClassHints($relations, $generateQuery)
@@ -444,7 +452,7 @@ class Generator extends \yii\gii\Generator
     /**
      * Generates validation rules for the specified table.
      * @param \yii\db\TableSchema $table the table schema
-     * @return array the generated validation rules
+     * @return string[] the generated validation rules
      */
     public function generateRules($table)
     {
@@ -461,10 +469,9 @@ class Generator extends \yii\gii\Generator
             } elseif ($column->allowNull && $column->defaultValue === null) {
                 $nullable[] = $column->name;
             } elseif (is_scalar($column->defaultValue)) {
-                if (!array_key_exists($column->defaultValue, $defaultValues)) {
-                    $defaultValues[$column->defaultValue] = [];
-                }
-                $defaultValues[$column->defaultValue][] = $column->name;
+                $default = $column->defaultValue;
+                $key = is_bool($default) ? (int) $default : (string) $default;
+                $defaultValues[$key][] = $column->name;
             }
             switch ($column->type) {
                 case Schema::TYPE_SMALLINT:
@@ -523,7 +530,7 @@ class Generator extends \yii\gii\Generator
             $rules['enum-' . $fieldName] = "['" . $fieldName . "', 'in', 'range' => array_keys(self::" . $columnEnum['funcOptsName'] . '())]';
         }
 
-        $db = $this->getDbConnection();
+        $db = $this->requireDbConnection();
 
         // Unique indexes rules
         try {
@@ -571,14 +578,14 @@ class Generator extends \yii\gii\Generator
 
     /**
      * Generates relations using a junction table by adding an extra via() or viaTable() depending on $generateViaRelationMode.
-     * @param \yii\db\TableSchema the table being checked
-     * @param array $fks obtained from the checkJunctionTable() method
-     * @param array $relations
-     * @return array modified $relations
+     * @param \yii\db\TableSchema $table the table being checked
+     * @param ForeignKeyPairs $fks obtained from the checkJunctionTable() method
+     * @param Relations $relations
+     * @return Relations modified $relations
      */
     private function generateManyManyRelations($table, $fks, $relations)
     {
-        $db = $this->getDbConnection();
+        $db = $this->requireDbConnection();
 
 
         foreach ($fks as $pair) {
@@ -599,7 +606,7 @@ class Generator extends \yii\gii\Generator
             }
 
             $link = $this->generateRelationLink(array_flip($secondKey[0]));
-            $relationName = $this->generateRelationName($relations, $table0Schema, key($secondKey[0]), true);
+            $relationName = $this->generateRelationName($relations, $table0Schema, (string) array_key_first($secondKey[0]), true);
             if ($this->generateJunctionRelationMode === self::JUNCTION_RELATION_VIA_TABLE) {
                 $relations[$table0Schema->fullName][$relationName] = [
                     "return \$this->hasMany($className1Resolution, $link)->viaTable('"
@@ -610,7 +617,7 @@ class Generator extends \yii\gii\Generator
             } elseif ($this->generateJunctionRelationMode === self::JUNCTION_RELATION_VIA_MODEL) {
                 $foreignRelationName = null;
                 foreach ($relations[$table0Schema->fullName] as $key => $foreignRelationConfig) {
-                    if ($foreignRelationConfig[3] == $firstKey[1]) {
+                    if (($foreignRelationConfig[3] ?? null) === $firstKey[1]) {
                         $foreignRelationName = $key;
                         break;
                     }
@@ -627,7 +634,7 @@ class Generator extends \yii\gii\Generator
             }
 
             $link = $this->generateRelationLink(array_flip($firstKey[0]));
-            $relationName = $this->generateRelationName($relations, $table1Schema, key($firstKey[0]), true);
+            $relationName = $this->generateRelationName($relations, $table1Schema, (string) array_key_first($firstKey[0]), true);
             if ($this->generateJunctionRelationMode === self::JUNCTION_RELATION_VIA_TABLE) {
                 $relations[$table1Schema->fullName][$relationName] = [
                     "return \$this->hasMany($className0Resolution, $link)->viaTable('"
@@ -638,7 +645,7 @@ class Generator extends \yii\gii\Generator
             } elseif ($this->generateJunctionRelationMode === self::JUNCTION_RELATION_VIA_MODEL) {
                 $foreignRelationName = null;
                 foreach ($relations[$table1Schema->fullName] as $key => $foreignRelationConfig) {
-                    if ($foreignRelationConfig[3] == $secondKey[1]) {
+                    if (($foreignRelationConfig[3] ?? null) === $secondKey[1]) {
                         $foreignRelationName = $key;
                         break;
                     }
@@ -667,7 +674,7 @@ class Generator extends \yii\gii\Generator
      */
     protected function getSchemaNames()
     {
-        $db = $this->getDbConnection();
+        $db = $this->requireDbConnection();
 
         if ($this->generateRelationsFromCurrentSchema) {
             if ($db->schema->defaultSchema !== null) {
@@ -695,7 +702,7 @@ class Generator extends \yii\gii\Generator
     }
 
     /**
-     * @return array the generated relation declarations
+     * @return Relations the generated relation declarations
      */
     protected function generateRelations()
     {
@@ -703,7 +710,7 @@ class Generator extends \yii\gii\Generator
             return [];
         }
 
-        $db = $this->getDbConnection();
+        $db = $this->requireDbConnection();
         $relations = [];
         $schemaNames = $this->getSchemaNames();
         foreach ($schemaNames as $schemaName) {
@@ -725,7 +732,7 @@ class Generator extends \yii\gii\Generator
 
                     // Add relation for this table
                     $link = $this->generateRelationLink(array_flip($refs));
-                    $relationName = $this->generateRelationName($relations, $table, $relName, false);
+                    $relationName = $this->generateRelationName($relations, $table, (string) $relName, false);
                     $relations[$table->fullName][$relationName] = [
                         "return \$this->hasOne($refClassNameResolution, $link);",
                         $refClassName,
@@ -769,13 +776,13 @@ class Generator extends \yii\gii\Generator
     /**
      * Adds inverse relations
      *
-     * @param array $relations relation declarations
-     * @return array relation declarations extended with inverse relation names
+     * @param Relations $relations relation declarations
+     * @return Relations relation declarations extended with inverse relation names
      * @since 2.0.5
      */
     protected function addInverseRelations($relations)
     {
-        $db = $this->getDbConnection();
+        $db = $this->requireDbConnection();
         $relationNames = [];
 
         $schemaNames = $this->getSchemaNames();
@@ -792,7 +799,7 @@ class Generator extends \yii\gii\Generator
                     unset($refs[0]);
                     $fks = array_keys($refs);
 
-                    $leftRelationName = $this->generateRelationName($relationNames, $table, $fks[0], false);
+                    $leftRelationName = $this->generateRelationName($relationNames, $table, (string) $fks[0], false);
                     $relationNames[$table->fullName][$leftRelationName] = true;
                     $hasMany = $this->isHasManyRelation($table, $fks);
                     $rightRelationName = $this->generateRelationName(
@@ -803,12 +810,14 @@ class Generator extends \yii\gii\Generator
                     );
                     $relationNames[$refTableSchema->fullName][$rightRelationName] = true;
 
-                    $relations[$table->fullName][$leftRelationName][0] =
-                        rtrim($relations[$table->fullName][$leftRelationName][0], ';')
-                        . "->inverseOf('" . lcfirst($rightRelationName) . "');";
-                    $relations[$refTableSchema->fullName][$rightRelationName][0] =
-                        rtrim($relations[$refTableSchema->fullName][$rightRelationName][0], ';')
-                        . "->inverseOf('" . lcfirst($leftRelationName) . "');";
+                    $relations[$table->fullName][$leftRelationName] = $this->withInverse(
+                        $relations[$table->fullName][$leftRelationName],
+                        $rightRelationName
+                    );
+                    $relations[$refTableSchema->fullName][$rightRelationName] = $this->withInverse(
+                        $relations[$refTableSchema->fullName][$rightRelationName],
+                        $leftRelationName
+                    );
                 }
             }
         }
@@ -816,10 +825,20 @@ class Generator extends \yii\gii\Generator
     }
 
     /**
+     * @param Relation $relation
+     * @return Relation
+     */
+    private function withInverse(array $relation, string $inverseName): array
+    {
+        $relation[0] = rtrim($relation[0], ';') . "->inverseOf('" . lcfirst($inverseName) . "');";
+        return $relation;
+    }
+
+    /**
      * Determines if relation is of has many type
      *
      * @param TableSchema $table
-     * @param array $fks
+     * @param list<int|string> $fks
      * @return bool
      * @since 2.0.5
      */
@@ -827,7 +846,7 @@ class Generator extends \yii\gii\Generator
     {
         $uniqueKeys = [$table->primaryKey];
         try {
-            $uniqueKeys = array_merge($uniqueKeys, $this->getDbConnection()->getSchema()->findUniqueIndexes($table));
+            $uniqueKeys = array_merge($uniqueKeys, $this->requireDbConnection()->getSchema()->findUniqueIndexes($table));
         } catch (NotSupportedException $e) {
             // ignore
         }
@@ -841,7 +860,7 @@ class Generator extends \yii\gii\Generator
 
     /**
      * Generates the link parameter to be used in generating the relation declaration.
-     * @param array $refs reference constraint
+     * @param array<int|string, int|string> $refs reference constraint
      * @return string the generated link parameter.
      */
     protected function generateRelationLink($refs)
@@ -856,8 +875,8 @@ class Generator extends \yii\gii\Generator
 
     /**
      * Checks if the given table is a junction table, that is it has at least one pair of unique foreign keys.
-     * @param \yii\db\TableSchema the table being checked
-     * @return array|bool all unique foreign key pairs if the table is a junction table,
+     * @param \yii\db\TableSchema $table the table being checked
+     * @return ForeignKeyPairs|false all unique foreign key pairs if the table is a junction table,
      * or false if the table is not a junction table.
      */
     protected function checkJunctionTable($table)
@@ -867,7 +886,7 @@ class Generator extends \yii\gii\Generator
         }
         $uniqueKeys = [$table->primaryKey];
         try {
-            $uniqueKeys = array_merge($uniqueKeys, $this->getDbConnection()->getSchema()->findUniqueIndexes($table));
+            $uniqueKeys = array_merge($uniqueKeys, $this->requireDbConnection()->getSchema()->findUniqueIndexes($table));
         } catch (NotSupportedException $e) {
             // ignore
         }
@@ -909,7 +928,7 @@ class Generator extends \yii\gii\Generator
 
     /**
      * Generate a relation name for the specified table and a base name.
-     * @param array $relations the relations being generated currently.
+     * @param array<string, array<string, Relation|true>> $relations the relations being generated currently.
      * @param \yii\db\TableSchema $table the table schema
      * @param string $key a base name that the relation name may be generated from
      * @param bool $multiple whether this is a has-many relation
@@ -966,9 +985,9 @@ class Generator extends \yii\gii\Generator
     /**
      * Validates the [[db]] attribute.
      */
-    public function validateDb()
+    public function validateDb(): void
     {
-        if (!Yii::$app->has($this->db)) {
+        if (!Yii::$app?->has($this->db)) {
             $this->addError('db', 'There is no application component named "db".');
         } elseif (!Yii::$app->get($this->db) instanceof Connection) {
             $this->addError('db', 'The "db" application component must be a DB connection instance.');
@@ -980,7 +999,7 @@ class Generator extends \yii\gii\Generator
      *
      * @param string $attribute Namespace variable.
      */
-    public function validateNamespace($attribute)
+    public function validateNamespace($attribute): void
     {
         $value = $this->$attribute;
         $value = ltrim($value, '\\');
@@ -993,7 +1012,7 @@ class Generator extends \yii\gii\Generator
     /**
      * Validates the [[modelClass]] attribute.
      */
-    public function validateModelClass()
+    public function validateModelClass(): void
     {
         if ($this->isReservedKeyword($this->modelClass)) {
             $this->addError('modelClass', 'Class name cannot be a reserved PHP keyword.');
@@ -1006,7 +1025,7 @@ class Generator extends \yii\gii\Generator
     /**
      * Validates the [[tableName]] attribute.
      */
-    public function validateTableName()
+    public function validateTableName(): void
     {
         if (strpos($this->tableName, '*') !== false && substr_compare($this->tableName, '*', -1, 1)) {
             $this->addError('tableName', 'Asterisk is only allowed as the last character.');
@@ -1028,7 +1047,7 @@ class Generator extends \yii\gii\Generator
     }
 
     /**
-     * @return array the table names that match the pattern specified by [[tableName]].
+     * @return string[] the table names that match the pattern specified by [[tableName]].
      */
     protected function getTableNames()
     {
@@ -1074,7 +1093,7 @@ class Generator extends \yii\gii\Generator
             return $tableName;
         }
 
-        $db = $this->getDbConnection();
+        $db = $this->requireDbConnection();
         if (preg_match("/^{$db->tablePrefix}(.*?)$/", $tableName, $matches)) {
             $tableName = '{{%' . $matches[1] . '}}';
         } elseif (preg_match("/^(.*?){$db->tablePrefix}$/", $tableName, $matches)) {
@@ -1104,7 +1123,7 @@ class Generator extends \yii\gii\Generator
             $tableName = substr($tableName, $pos + 1);
         }
 
-        $db = $this->getDbConnection();
+        $db = $this->requireDbConnection();
         $patterns = [];
         $patterns[] = "/^{$db->tablePrefix}(.*?)$/";
         $patterns[] = "/^(.*?){$db->tablePrefix}$/";
@@ -1169,7 +1188,14 @@ class Generator extends \yii\gii\Generator
      */
     protected function getDbConnection()
     {
-        return Yii::$app->get($this->db, false);
+        $db = Yii::$app?->get($this->db, false);
+        return $db instanceof Connection ? $db : null;
+    }
+
+    private function requireDbConnection(): Connection
+    {
+        return $this->getDbConnection()
+            ?? throw new InvalidConfigException("Component '{$this->db}' must be a database connection.");
     }
 
     /**
@@ -1207,7 +1233,14 @@ class Generator extends \yii\gii\Generator
      *
      * @param ColumnSchema[] $columns
      *
-     * @return array
+     * @return array<string, array{
+     *     funcOptsName: string,
+     *     isFunctionPrefix: string,
+     *     setFunctionPrefix: string,
+     *     displayFunctionPrefix: string,
+     *     columnName: string,
+     *     values: list<array{value: string, constName: string, label: string, functionSuffix: string}>
+     * }>
      */
     public function getEnum($columns)
     {
@@ -1225,7 +1258,7 @@ class Generator extends \yii\gii\Generator
             $enum[$column->name]['columnName'] = $column->name;
             $enum[$column->name]['values'] = [];
 
-            foreach ($column->enumValues as $value) {
+            foreach ($column->enumValues ?? [] as $value) {
                 $constantName = strtoupper(Inflector::slug($column->name . ' ' . $value, '_'));
                 $label = Inflector::camel2words($value);
 
