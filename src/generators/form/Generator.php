@@ -6,6 +6,8 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yii\gii\generators\form;
 
 use Yii;
@@ -15,7 +17,7 @@ use yii\gii\CodeFile;
 /**
  * This generator will generate an action view file based on the specified model class.
  *
- * @property-read array $modelAttributes List of safe attributes of [[modelClass]].
+ * @property-read string[] $modelAttributes List of safe attributes of [[modelClass]].
  * @property-read string $name
  *
  * @author Qiang Xue <qiang.xue@gmail.com>
@@ -23,15 +25,16 @@ use yii\gii\CodeFile;
  */
 class Generator extends \yii\gii\Generator
 {
-    public $modelClass;
-    public $viewPath = '@app/views';
-    public $viewName;
-    public $scenarioName;
+    public ?string $modelClass = null;
+    public string $viewPath = '@app/views';
+    public ?string $viewName = null;
+    public ?string $scenarioName = null;
 
 
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function getName()
     {
         return 'Form Generator';
@@ -40,6 +43,7 @@ class Generator extends \yii\gii\Generator
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function getDescription()
     {
         return 'This generator generates a view script file that displays a form to collect input for the specified model class.';
@@ -48,6 +52,7 @@ class Generator extends \yii\gii\Generator
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function generate()
     {
         $files = [];
@@ -62,6 +67,7 @@ class Generator extends \yii\gii\Generator
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function rules()
     {
         return array_merge(parent::rules(), [
@@ -81,6 +87,7 @@ class Generator extends \yii\gii\Generator
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function attributeLabels()
     {
         return array_merge(parent::attributeLabels(), [
@@ -94,6 +101,7 @@ class Generator extends \yii\gii\Generator
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function requiredTemplates()
     {
         return ['form.php', 'action.php'];
@@ -102,6 +110,7 @@ class Generator extends \yii\gii\Generator
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function stickyAttributes()
     {
         return array_merge(parent::stickyAttributes(), ['viewPath', 'scenarioName']);
@@ -110,6 +119,7 @@ class Generator extends \yii\gii\Generator
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function hints()
     {
         return array_merge(parent::hints(), [
@@ -123,6 +133,7 @@ class Generator extends \yii\gii\Generator
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function successMessage()
     {
         $code = highlight_string($this->render('action.php'), true);
@@ -137,7 +148,7 @@ EOD;
     /**
      * Validates [[viewPath]] to make sure it is a valid path or path alias and exists.
      */
-    public function validateViewPath()
+    public function validateViewPath(): void
     {
         $path = Yii::getAlias($this->viewPath, false);
         if ($path === false || !is_dir($path)) {
@@ -146,11 +157,11 @@ EOD;
     }
 
     /**
-     * @return array list of safe attributes of [[modelClass]]
+     * @return string[] list of safe attributes of [[modelClass]]
      */
     public function getModelAttributes()
     {
-        /* @var $model Model */
+        /** @var Model $model */
         $model = new $this->modelClass();
         if (!empty($this->scenarioName)) {
             $model->setScenario($this->scenarioName);

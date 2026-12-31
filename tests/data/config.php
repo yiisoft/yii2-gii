@@ -19,7 +19,7 @@ $config = [
             'fixture' => __DIR__ . '/sqlite.sql',
         ],
         'pgsql' => [
-            'dsn' => 'pgsql:host=localhost;port=5432;dbname=yiitest',
+            'dsn' => 'pgsql:host=' . (getenv('GII_PGSQL_HOST') ?: 'localhost') . ';port=5432;dbname=yiitest',
             'username' => 'postgres',
             'password' => 'postgres',
             'fixture' => __DIR__ . '/pgsql.sql',

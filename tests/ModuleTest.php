@@ -6,102 +6,61 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yiiunit\gii;
 
-use Yii;
+use PHPUnit\Framework\Attributes\DataProvider;
+use ReflectionMethod;
 use yii\gii\Module;
+use yii\web\Request;
 
-class ModuleTest extends TestCase
+final class ModuleTest extends TestCase
 {
     public function testDefaultVersion(): void
     {
-        $this->mockApplication();
-        Yii::$app->extensions['yiisoft/yii2-gii'] = [
+        $app = $this->mockApplication();
+        $app->extensions['yiisoft/yii2-gii'] = [
             'name' => 'yiisoft/yii2-gii',
             'version' => '2.0.6',
         ];
 
         $module = new Module('gii');
 
-        $this->assertEquals('2.0.6', $module->getVersion());
+        self::assertSame('2.0.6', $module->getVersion());
     }
 
     /**
      * Data provider for [[testCheckAccess()]]
-     * @return array test data
+     * @return list<array{list<string>, string|null, bool}>
      */
-    public function dataProviderCheckAccess(): array
+    public static function dataProviderCheckAccess(): array
     {
         return [
-            [
-                [],
-                '10.20.30.40',
-                false
-            ],
-            [
-                ['10.20.30.40'],
-                '10.20.30.40',
-                true
-            ],
-            [
-                ['*'],
-                '10.20.30.40',
-                true
-            ],
-            [
-                ['10.20.30.*'],
-                '10.20.30.40',
-                true
-            ],
-            [
-                ['10.20.30.*'],
-                '10.20.40.40',
-                false
-            ],
-            [
-                ['172.16.0.0/12'],
-                '172.15.1.2', // "below" CIDR range
-                false
-            ],
-            [
-                ['172.16.0.0/12'],
-                '172.16.0.0', // in CIDR range
-                true
-            ],
-            [
-                ['172.16.0.0/12'],
-                '172.22.33.44', // in CIDR range
-                true
-            ],
-            [
-                ['172.16.0.0/12'],
-                '172.31.255.255', // in CIDR range
-                true
-            ],
-            [
-                ['172.16.0.0/12'],
-                '172.32.1.2',  // "above" CIDR range
-                false
-            ],
+            [[], '10.20.30.40', false],
+            [['10.20.30.40'], '10.20.30.40', true],
+            [['*'], '10.20.30.40', true],
+            [['10.20.30.*'], '10.20.30.40', true],
+            [['10.20.30.*'], '10.20.40.40', false],
+            [['172.16.0.0/12'], '172.15.1.2', false],
+            [['172.16.0.0/12'], '172.16.0.0', true],
+            [['172.16.0.0/12'], '172.22.33.44', true],
+            [['172.16.0.0/12'], '172.31.255.255', true],
+            [['172.16.0.0/12'], '172.32.1.2', false],
+            [['10.*', '172.16.0.0/12'], null, false],
+            [['*'], null, true],
         ];
     }
 
-    // Tests :
-
-    /**
-     * @dataProvider dataProviderCheckAccess
-     *
-     * @param array $allowedIPs
-     * @param string $userIp
-     * @param bool $expectedResult
-     * @throws \ReflectionException
-     */
-    public function testCheckAccess(array $allowedIPs, $userIp, $expectedResult): void
+    /** @param list<string> $allowedIPs */
+    #[DataProvider('dataProviderCheckAccess')]
+    public function testCheckAccess(array $allowedIPs, ?string $userIp, bool $expectedResult): void
     {
         $module = new Module('gii');
         $module->allowedIPs = $allowedIPs;
-        $this->mockWebApplication();
-        $_SERVER['REMOTE_ADDR'] = $userIp;
-        $this->assertEquals($expectedResult, $this->invoke($module, 'checkAccess'));
+        $request = self::createStub(Request::class);
+        $request->method('getUserIP')->willReturn($userIp);
+        $this->mockWebApplication()->set('request', $request);
+        self::assertSame($expectedResult, (new ReflectionMethod($module, 'checkAccess'))->invoke($module));
     }
 }

@@ -6,10 +6,11 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yii\gii\console;
 
 use Yii;
-use yii\base\InlineAction;
 use yii\console\Controller;
 use yii\di\Instance;
 use yii\gii\Generator;
@@ -41,19 +42,20 @@ class GenerateController extends Controller
      */
     public $overwrite = false;
     /**
-     * @var array a list of the available code generators
+     * @var array<string, Generator> a list of the available code generators
      */
     public $generators = [];
 
     /**
-     * @var array generator option values
+     * @var array<string, mixed> generator option values
      */
-    private $_options = [];
+    private array $_options = [];
 
 
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function __get($name)
     {
         return isset($this->_options[$name]) ? $this->_options[$name] : null;
@@ -62,6 +64,7 @@ class GenerateController extends Controller
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function __set($name, $value)
     {
         $this->_options[$name] = $value;
@@ -70,7 +73,8 @@ class GenerateController extends Controller
     /**
      * {@inheritdoc}
      */
-    public function init()
+    #[\Override]
+    public function init(): void
     {
         parent::init();
         foreach ($this->generators as $id => $config) {
@@ -84,10 +88,13 @@ class GenerateController extends Controller
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function createAction($id)
     {
-        /** @var $action GenerateAction */
         $action = parent::createAction($id);
+        if (!$action instanceof GenerateAction) {
+            return $action;
+        }
         foreach ($this->_options as $name => $value) {
             $action->generator->$name = $value;
         }
@@ -97,6 +104,7 @@ class GenerateController extends Controller
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function actions()
     {
         $actions = [];
@@ -109,7 +117,7 @@ class GenerateController extends Controller
         return $actions;
     }
 
-    public function actionIndex()
+    public function actionIndex(): void
     {
         $this->run('/help', ['gii']);
     }
@@ -117,6 +125,7 @@ class GenerateController extends Controller
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function getUniqueID()
     {
         return $this->id;
@@ -125,6 +134,7 @@ class GenerateController extends Controller
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function options($id)
     {
         $options = parent::options($id);
@@ -138,55 +148,58 @@ class GenerateController extends Controller
         unset($attributes['templates']);
         return array_merge(
             $options,
-            array_keys($attributes)
+            array_map('strval', array_keys($attributes))
         );
     }
 
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function getActionHelpSummary($action)
     {
-        if ($action instanceof InlineAction) {
+        if (!$action instanceof GenerateAction) {
             return parent::getActionHelpSummary($action);
         }
 
-        /** @var $action GenerateAction */
         return $action->generator->getName();
     }
 
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function getActionHelp($action)
     {
-        if ($action instanceof InlineAction) {
+        if (!$action instanceof GenerateAction) {
             return parent::getActionHelp($action);
         }
 
-        /** @var $action GenerateAction */
         $description = $action->generator->getDescription();
 
-        return wordwrap(preg_replace('/\s+/', ' ', $description));
+        return wordwrap(preg_replace('/\s+/', ' ', $description) ?? $description);
     }
 
     /**
      * {@inheritdoc}
+     * @return array<string, array<string, mixed>>
      */
-    public function getActionArgsHelp($action)
+    #[\Override]
+    public function getActionArgsHelp($action): array
     {
         return [];
     }
 
     /**
      * {@inheritdoc}
+     * @return array<string, array<string, mixed>>
      */
-    public function getActionOptionsHelp($action)
+    #[\Override]
+    public function getActionOptionsHelp($action): array
     {
-        if ($action instanceof InlineAction) {
+        if (!$action instanceof GenerateAction) {
             return parent::getActionOptionsHelp($action);
         }
-        /** @var $action GenerateAction */
         $attributes = $action->generator->attributes;
         unset($attributes['templates']);
         $hints = $action->generator->hints();
@@ -205,10 +218,10 @@ class GenerateController extends Controller
         return $options;
     }
 
-    protected function formatHint($hint)
+    protected function formatHint(string $hint): string
     {
-        $hint = preg_replace('%<code>(.*?)</code>%', '\1', $hint);
-        $hint = preg_replace('/\s+/', ' ', $hint);
+        $hint = preg_replace('%<code>(.*?)</code>%', '\1', $hint) ?? $hint;
+        $hint = preg_replace('/\s+/', ' ', $hint) ?? $hint;
         return wordwrap($hint);
     }
 }

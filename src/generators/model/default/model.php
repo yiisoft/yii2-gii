@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * This is the template for generating the model class of a specified table.
  */
@@ -15,7 +17,7 @@
 /** @var string[] $labels list of attribute labels (name => label) */
 /** @var string[] $rules list of validation rules */
 /** @var array $relations list of relations (name => relation declaration) */
-/** @var array $relationsClassHints */
+/** @var string[] $relationsClassHints */
 
 echo "<?php\n";
 ?>

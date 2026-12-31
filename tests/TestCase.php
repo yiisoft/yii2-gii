@@ -6,8 +6,11 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yiiunit\gii;
 
+use yii\console\Application;
 use yii\di\Container;
 use yii\helpers\ArrayHelper;
 use Yii;
@@ -21,6 +24,7 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
      * Clean up after test.
      * By default the application created with [[mockApplication]] will be destroyed.
      */
+    #[\Override]
     protected function tearDown(): void
     {
         parent::tearDown();
@@ -30,21 +34,21 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
     /**
      * Populates Yii::$app with a new application
      * The application will be destroyed on tearDown() automatically.
-     * @param array $config The application configuration, if needed
-     * @param string $appClass name of the application class to create
+     * @param array<string, mixed> $config The application configuration, if needed
      */
-    protected function mockApplication($config = [], $appClass = '\yii\console\Application')
+    protected function mockApplication(array $config = []): Application
     {
-        new $appClass(ArrayHelper::merge([
+        return new Application(ArrayHelper::merge([
             'id' => 'testapp',
             'basePath' => __DIR__,
             'vendorPath' => dirname(__DIR__) . '/vendor',
         ], $config));
     }
 
-    protected function mockWebApplication($config = [], $appClass = '\yii\web\Application')
+    /** @param array<string, mixed> $config */
+    protected function mockWebApplication(array $config = []): \yii\web\Application
     {
-        new $appClass(ArrayHelper::merge([
+        return new \yii\web\Application(ArrayHelper::merge([
             'id' => 'testapp',
             'basePath' => __DIR__,
             'vendorPath' => dirname(__DIR__) . '/vendor',
@@ -61,27 +65,9 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
     /**
      * Destroys application in Yii::$app by setting it to null.
      */
-    protected function destroyApplication()
+    protected function destroyApplication(): void
     {
         Yii::$app = null;
         Yii::$container = new Container();
-    }
-
-    /**
-     * Invokes object method, even if it is private or protected.
-     * @param object $object object.
-     * @param string $method method name.
-     * @param array $args method arguments
-     * @return mixed method result
-     * @throws \ReflectionException
-     */
-    protected function invoke($object, $method, array $args = [])
-    {
-        $classReflection = new \ReflectionClass(get_class($object));
-        $methodReflection = $classReflection->getMethod($method);
-        $methodReflection->setAccessible(true);
-        $result = $methodReflection->invokeArgs($object, $args);
-        $methodReflection->setAccessible(false);
-        return $result;
     }
 }

@@ -6,9 +6,11 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yii\gii\controllers;
 
-use Yii;
+use yii\gii\Generator;
 use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 use yii\web\Response;
@@ -25,7 +27,7 @@ class DefaultController extends Controller
      */
     public $module;
     /**
-     * @var \yii\gii\Generator
+     * @var Generator
      */
     public $generator;
 
@@ -33,28 +35,29 @@ class DefaultController extends Controller
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function beforeAction($action)
     {
-        Yii::$app->response->format = Response::FORMAT_HTML;
+        $this->response->format = Response::FORMAT_HTML;
         return parent::beforeAction($action);
     }
 
 
-    public function actionIndex()
+    public function actionIndex(): string
     {
         $this->layout = 'main';
 
         return $this->render('index');
     }
 
-    public function actionView($id)
+    public function actionView(string $id): string
     {
         $generator = $this->loadGenerator($id);
         $params = ['generator' => $generator, 'id' => $id];
 
-        $preview = Yii::$app->request->post('preview');
-        $generate = Yii::$app->request->post('generate');
-        $answers = Yii::$app->request->post('answers');
+        $preview = $this->request->post('preview');
+        $generate = $this->request->post('generate');
+        $answers = $this->request->post('answers');
 
         if ($preview !== null || $generate !== null) {
             if ($generator->validate()) {
@@ -73,7 +76,7 @@ class DefaultController extends Controller
         return $this->render('view', $params);
     }
 
-    public function actionPreview($id, $file)
+    public function actionPreview(string $id, string $file): string
     {
         $generator = $this->loadGenerator($id);
         if ($generator->validate()) {
@@ -90,7 +93,7 @@ class DefaultController extends Controller
         throw new NotFoundHttpException("Code file not found: $file");
     }
 
-    public function actionDiff($id, $file)
+    public function actionDiff(string $id, string $file): string
     {
         $generator = $this->loadGenerator($id);
         if ($generator->validate()) {
@@ -127,15 +130,16 @@ class DefaultController extends Controller
     /**
      * Loads the generator with the specified ID.
      * @param string $id the ID of the generator to be loaded.
-     * @return \yii\gii\Generator the loaded generator
+     * @return Generator the loaded generator
      * @throws NotFoundHttpException
      */
     protected function loadGenerator($id)
     {
-        if (isset($this->module->generators[$id])) {
-            $this->generator = $this->module->generators[$id];
+        $generator = $this->module->generators[$id] ?? null;
+        if ($generator instanceof Generator) {
+            $this->generator = $generator;
             $this->generator->loadStickyAttributes();
-            $this->generator->load(Yii::$app->request->post());
+            $this->generator->load($this->request->post());
 
             return $this->generator;
         }

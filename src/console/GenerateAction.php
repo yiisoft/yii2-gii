@@ -6,8 +6,11 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yii\gii\console;
 
+use yii\console\ExitCode;
 use yii\helpers\Console;
 
 /**
@@ -29,19 +32,20 @@ class GenerateAction extends \yii\base\Action
     /**
      * {@inheritdoc}
      */
-    public function run()
+    public function run(): int
     {
         echo "Running '{$this->generator->getName()}'...\n\n";
 
         if ($this->generator->validate()) {
             $this->generateCode();
+            return ExitCode::OK;
         } else {
             $this->displayValidationErrors();
-            return \yii\console\ExitCode::USAGE;
+            return ExitCode::USAGE;
         }
     }
 
-    protected function displayValidationErrors()
+    protected function displayValidationErrors(): void
     {
         $this->controller->stdout("Code not generated. Please fix the following errors:\n\n", Console::FG_RED);
         foreach ($this->generator->errors as $attribute => $errors) {
@@ -50,7 +54,7 @@ class GenerateAction extends \yii\base\Action
         $this->controller->stdout("\n");
     }
 
-    protected function generateCode()
+    protected function generateCode(): void
     {
         $files = $this->generator->generate();
         $n = count($files);
@@ -65,6 +69,9 @@ class GenerateAction extends \yii\base\Action
             $path = $file->getRelativePath();
             if (is_file($file->path)) {
                 $existingFileContents = file_get_contents($file->path);
+                if ($existingFileContents === false) {
+                    throw new \RuntimeException("Cannot read $path.");
+                }
                 if ($existingFileContents === $file->content) {
                     echo '  ' . $this->controller->ansiFormat('[unchanged]', Console::FG_GREY);
                     echo $this->controller->ansiFormat(" $path\n", Console::FG_CYAN);

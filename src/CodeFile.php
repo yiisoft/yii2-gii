@@ -27,15 +27,15 @@ class CodeFile extends BaseObject
     /**
      * The code file is new.
      */
-    public const OP_CREATE = 'create';
+    public const string OP_CREATE = 'create';
     /**
      * The code file already exists, and the new one may need to overwrite it.
      */
-    public const OP_OVERWRITE = 'overwrite';
+    public const string OP_OVERWRITE = 'overwrite';
     /**
      * The new code file and the existing one are identical.
      */
-    public const OP_SKIP = 'skip';
+    public const string OP_SKIP = 'skip';
 
     /**
      * @var string an ID that uniquely identifies this code file.
@@ -59,7 +59,7 @@ class CodeFile extends BaseObject
      * Constructor.
      * @param string $path the file path that the new code should be saved to.
      * @param string $content the newly generated code content.
-     * @param array $config name-value pairs that will be used to initialize the object properties
+     * @param array<string, mixed> $config name-value pairs that will be used to initialize the object properties
      */
     public function __construct($path, $content, $config = [])
     {
@@ -115,7 +115,7 @@ class CodeFile extends BaseObject
      */
     public function getRelativePath()
     {
-        if (strpos($this->path, Yii::$app->basePath) === 0) {
+        if (Yii::$app !== null && str_starts_with($this->path, Yii::$app->basePath)) {
             return substr($this->path, strlen(Yii::$app->basePath) + 1);
         }
 

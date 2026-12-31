@@ -1,6 +1,13 @@
-<?= "<?php\n" ?>
+<?php
 
-namespace <?= substr($generator->namespace, 0, -1) ?>;
+declare(strict_types=1);
+
+/** @var yii\gii\generators\extension\Generator $generator */
+
+echo "<?php\n";
+?>
+
+namespace <?= substr((string) $generator->namespace, 0, -1) ?>;
 
 /**
  * This is just an example.

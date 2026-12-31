@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * This is the template for generating an action view file.
  */
@@ -7,7 +9,7 @@
 /** @var yii\web\View $this */
 /** @var yii\gii\generators\form\Generator $generator */
 
-$class = str_replace('/', '-', trim($generator->viewName, '_'));
+$class = str_replace('/', '-', trim((string) $generator->viewName, '_'));
 
 echo "<?php\n";
 ?>
@@ -16,7 +18,7 @@ use yii\helpers\Html;
 use yii\widgets\ActiveForm;
 
 /** @var yii\web\View $this */
-/** @var <?= ltrim($generator->modelClass, '\\') ?> $model */
+/** @var <?= ltrim((string) $generator->modelClass, '\\') ?> $model */
 /** @var ActiveForm $form */
 <?= '?>' ?>
 

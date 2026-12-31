@@ -6,6 +6,8 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yii\gii\components;
 
 /**
@@ -14,7 +16,7 @@ namespace yii\gii\components;
  * @author Alexander Makarov <sam@rmcreative.ru>
  * @since 2.0
  */
-class DiffRendererHtmlInline extends \Diff_Renderer_Html_Array
+class DiffRendererHtmlInline extends \Diff_Renderer_Abstract
 {
     /**
      * Render a and return diff with changes between the two sequences
@@ -22,9 +24,11 @@ class DiffRendererHtmlInline extends \Diff_Renderer_Html_Array
      *
      * @return string The generated inline diff.
      */
-    public function render()
+    public function render(): string
     {
-        $changes = parent::render();
+        $renderer = new \Diff_Renderer_Html_Array($this->options);
+        $renderer->diff = $this->diff;
+        $changes = $renderer->render();
         $html = '';
         if (empty($changes)) {
             return $html;

@@ -6,8 +6,11 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yiiunit\gii;
 
+use Yii;
 use yii\gii\generators\controller\Generator as ControllerGenerator;
 use yii\gii\generators\crud\Generator as CRUDGenerator;
 use yii\gii\generators\extension\Generator as ExtensionGenerator;
@@ -17,9 +20,8 @@ use yii\gii\generators\module\Generator as ModuleGenerator;
 
 /**
  * GeneratorsTest checks that Gii generators aren't throwing any errors during generation
- * @group gii
  */
-class GeneratorsTest extends GiiTestCase
+final class GeneratorsTest extends GiiTestCase
 {
     public function testControllerGenerator(): void
     {
@@ -28,9 +30,9 @@ class GeneratorsTest extends GiiTestCase
         $generator->controllerClass = 'app\runtime\TestController';
 
         $valid = $generator->validate();
-        $this->assertTrue($valid, 'Validation failed: ' . print_r($generator->getErrors(), true));
+        self::assertTrue($valid, 'Validation failed: ' . print_r($generator->getErrors(), true));
 
-        $this->assertNotEmpty($generator->generate());
+        self::assertNotEmpty($generator->generate());
     }
 
     public function testExtensionGenerator(): void
@@ -46,9 +48,9 @@ class GeneratorsTest extends GiiTestCase
         $generator->authorEmail = 'sam@rmcreative.ru';
 
         $valid = $generator->validate();
-        $this->assertTrue($valid, 'Validation failed: ' . print_r($generator->getErrors(), true));
+        self::assertTrue($valid, 'Validation failed: ' . print_r($generator->getErrors(), true));
 
-        $this->assertNotEmpty($generator->generate());
+        self::assertNotEmpty($generator->generate());
     }
 
     public function testModelGenerator(): void
@@ -59,13 +61,13 @@ class GeneratorsTest extends GiiTestCase
         $generator->modelClass = 'Profile';
 
         $valid = $generator->validate();
-        $this->assertTrue($valid, 'Validation failed: ' . print_r($generator->getErrors(), true));
+        self::assertTrue($valid, 'Validation failed: ' . print_r($generator->getErrors(), true));
 
         $files = $generator->generate();
         $modelCode = $files[0]->content;
 
-        $this->assertTrue(strpos($modelCode, "'id' => 'ID'") !== false, "ID label should be there:\n" . $modelCode);
-        $this->assertTrue(strpos($modelCode, "'description' => 'Description',") !== false, "Description label should be there:\n" . $modelCode);
+        self::assertStringContainsString("'id' => 'ID'", $modelCode);
+        self::assertStringContainsString("'description' => 'Description',", $modelCode);
     }
 
     public function testModuleGenerator(): void
@@ -76,9 +78,9 @@ class GeneratorsTest extends GiiTestCase
         $generator->moduleClass = 'app\modules\test\Module';
 
         $valid = $generator->validate();
-        $this->assertTrue($valid, 'Validation failed: ' . print_r($generator->getErrors(), true));
+        self::assertTrue($valid, 'Validation failed: ' . print_r($generator->getErrors(), true));
 
-        $this->assertNotEmpty($generator->generate());
+        self::assertNotEmpty($generator->generate());
     }
 
 
@@ -86,27 +88,27 @@ class GeneratorsTest extends GiiTestCase
     {
         $generator = new FormGenerator();
         $generator->template = 'default';
-        $generator->modelClass = 'yiiunit\gii\Profile';
+        $generator->modelClass = Profile::class;
         $generator->viewName = 'profile';
         $generator->viewPath = '@app/runtime';
 
         $valid = $generator->validate();
-        $this->assertTrue($valid, 'Validation failed: ' . print_r($generator->getErrors(), true));
+        self::assertTrue($valid, 'Validation failed: ' . print_r($generator->getErrors(), true));
 
-        $this->assertNotEmpty($generator->generate());
+        self::assertNotEmpty($generator->generate());
     }
 
     public function testCRUDGenerator(): void
     {
         $generator = new CRUDGenerator();
         $generator->template = 'default';
-        $generator->modelClass = 'yiiunit\gii\Profile';
+        $generator->modelClass = Profile::class;
         $generator->controllerClass = 'app\TestController';
 
         $valid = $generator->validate();
-        $this->assertTrue($valid, 'Validation failed: ' . print_r($generator->getErrors(), true));
+        self::assertTrue($valid, 'Validation failed: ' . print_r($generator->getErrors(), true));
 
-        $this->assertNotEmpty($generator->generate());
+        self::assertNotEmpty($generator->generate());
     }
 
     public function testTemplateValidation(): void
@@ -115,15 +117,15 @@ class GeneratorsTest extends GiiTestCase
 
         // Validate default template
         $generator->template = 'default';
-        $this->assertTrue($generator->validate(['template']));
+        self::assertTrue($generator->validate(['template']));
 
         // Validate custom template
-        \Yii::setAlias('@customTemplate', __DIR__ . '/data/templates');
+        Yii::setAlias('@customTemplate', __DIR__ . '/data/templates');
         $generator->templates = [
             'custom' => '@customTemplate/custom'
         ];
         $generator->template = 'custom';
 
-        $this->assertTrue($generator->validate(['template']));
+        self::assertTrue($generator->validate(['template']));
     }
 }

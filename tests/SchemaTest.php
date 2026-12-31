@@ -6,19 +6,23 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yiiunit\gii;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use yii\gii\generators\model\Generator as ModelGenerator;
-use Yii;
 
 /**
+ * @phpstan-type RelationSets array<int, list<string|array<string, string>>>
+ *
  * SchemaTest checks that Gii model generator supports multiple schemas
- * @group gii
- * @group pgsql
  */
-class SchemaTest extends GiiTestCase
+#[Group('pgsql')]
+final class SchemaTest extends GiiTestCase
 {
-    protected $driverName = 'pgsql';
+    protected string $driverName = 'pgsql';
 
     public function testPrefixesGenerator(): void
     {
@@ -29,16 +33,13 @@ class SchemaTest extends GiiTestCase
 
         $files = $generator->generate();
 
-        if (version_compare(str_replace('-dev', '', Yii::getVersion()), '2.0.4', '<')) {
-            $this->markTestSkipped('This feature is only available since Yii 2.0.4.');
-        }
-
-        $this->assertEquals(5, count($files));
-        $this->assertEquals('Schema1Table1', basename($files[3]->path, '.php'));
-        $this->assertEquals('Schema1Table2', basename($files[4]->path, '.php'));
+        self::assertCount(5, $files);
+        self::assertSame('Schema1Table1', basename($files[3]->path, '.php'));
+        self::assertSame('Schema1Table2', basename($files[4]->path, '.php'));
     }
 
-    public function relationsProvider(): array
+    /** @return list<array{string, string, int, bool, RelationSets}> */
+    public static function relationsProvider(): array
     {
         return [
             // useClassConstant = false
@@ -143,23 +144,22 @@ class SchemaTest extends GiiTestCase
         ];
     }
 
-    /**
-     * @dataProvider relationsProvider
-     */
-    public function testViaTableRelationsGenerator($template, $tableName, $filesCount, $useClassConstant, $relationSets): void
+    /** @param RelationSets $relationSets */
+    #[DataProvider('relationsProvider')]
+    public function testViaTableRelationsGenerator(string $template, string $tableName, int $filesCount, bool $useClassConstant, array $relationSets): void
     {
         $this->relationsGeneratorTest($template, $tableName, $filesCount, $useClassConstant, $relationSets, ModelGenerator::JUNCTION_RELATION_VIA_TABLE);
     }
 
-    /**
-     * @dataProvider relationsProvider
-     */
-    public function testViaModelRelationsGenerator($template, $tableName, $filesCount, $useClassConstant, $relationSets): void
+    /** @param RelationSets $relationSets */
+    #[DataProvider('relationsProvider')]
+    public function testViaModelRelationsGenerator(string $template, string $tableName, int $filesCount, bool $useClassConstant, array $relationSets): void
     {
         $this->relationsGeneratorTest($template, $tableName, $filesCount, $useClassConstant, $relationSets, ModelGenerator::JUNCTION_RELATION_VIA_MODEL);
     }
 
-    protected function relationsGeneratorTest($template, $tableName, $filesCount, $useClassConstant, $relationSets, $generateViaRelationMode): void
+    /** @param RelationSets $relationSets */
+    private function relationsGeneratorTest(string $template, string $tableName, int $filesCount, bool $useClassConstant, array $relationSets, string $generateViaRelationMode): void
     {
         $generator = new ModelGenerator();
         $generator->template = $template;
@@ -169,24 +169,17 @@ class SchemaTest extends GiiTestCase
         $generator->generateJunctionRelationMode = $generateViaRelationMode;
 
         $files = $generator->generate();
-        $this->assertEquals($filesCount, count($files));
+        self::assertCount($filesCount, $files);
 
         foreach ($relationSets as $index => $relations) {
             $modelCode = $files[$index]->content;
             $modelClass = basename($files[$index]->path, '.php');
 
-            if (version_compare(str_replace('-dev', '', Yii::getVersion()), '2.0.4', '<')) {
-                $this->markTestSkipped('This feature is only available since Yii 2.0.4.');
-            }
-
             foreach ($relations as $relation) {
                 if (is_array($relation)) {
                     $relation = $relation[$generateViaRelationMode];
                 }
-                $this->assertTrue(
-                    strpos($modelCode, $relation) !== false,
-                    "Model $modelClass should contain this relation: $relation.\n$modelCode"
-                );
+                self::assertStringContainsString($relation, $modelCode, $modelClass);
             }
         }
     }

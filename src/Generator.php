@@ -40,7 +40,7 @@ use yii\web\View;
 abstract class Generator extends Model
 {
     /**
-     * @var array[] a list of available code templates. The array keys are the template names,
+     * @var array<string, string> a list of available code templates. The array keys are the template names,
      * the array values are the corresponding template paths or path aliases.
      */
     public $templates = [];
@@ -78,7 +78,8 @@ abstract class Generator extends Model
     /**
      * @inheritdoc
      */
-    public function init()
+    #[\Override]
+    public function init(): void
     {
         parent::init();
         if (!isset($this->templates['default'])) {
@@ -92,6 +93,7 @@ abstract class Generator extends Model
     /**
      * @inheritdoc
      */
+    #[\Override]
     public function attributeLabels()
     {
         return [
@@ -105,7 +107,7 @@ abstract class Generator extends Model
      * Returns a list of code template files that are required.
      * Derived classes usually should override this method if they require the existence of
      * certain template files.
-     * @return array list of code template files that are required. They should be file paths
+     * @return string[] list of code template files that are required. They should be file paths
      * relative to [[templatePath]].
      */
     public function requiredTemplates()
@@ -117,7 +119,7 @@ abstract class Generator extends Model
      * Returns the list of sticky attributes.
      * A sticky attribute will remember its value and will initialize the attribute with this value
      * when the generator is restarted.
-     * @return array list of sticky attributes
+     * @return string[] list of sticky attributes
      */
     public function stickyAttributes()
     {
@@ -128,7 +130,7 @@ abstract class Generator extends Model
      * Returns the list of hint messages.
      * The array keys are the attribute names, and the array values are the corresponding hint messages.
      * Hint messages will be displayed to end users when they are filling the form for the generator.
-     * @return array the list of hint messages
+     * @return array<string, string> the list of hint messages
      */
     public function hints()
     {
@@ -143,7 +145,7 @@ abstract class Generator extends Model
      * Returns the list of auto complete values.
      * The array keys are the attribute names, and the array values are the corresponding auto complete values.
      * Auto complete values can also be callable typed in order one want to make postponed data generation.
-     * @return array[] the list of auto complete values
+     * @return array<string, string[]|callable(): string[]> the list of auto complete values
      */
     public function autoCompleteData()
     {
@@ -168,9 +170,7 @@ abstract class Generator extends Model
      */
     public function formView()
     {
-        $class = new ReflectionClass($this);
-
-        return dirname($class->getFileName()) . '/form.php';
+        return $this->getGeneratorDirectory() . '/form.php';
     }
 
     /**
@@ -181,9 +181,13 @@ abstract class Generator extends Model
      */
     public function defaultTemplate()
     {
-        $class = new ReflectionClass($this);
+        return $this->getGeneratorDirectory() . '/default';
+    }
 
-        return dirname($class->getFileName()) . '/default';
+    private function getGeneratorDirectory(): string
+    {
+        $file = (new ReflectionClass($this))->getFileName();
+        return dirname($file ?: throw new InvalidConfigException('Cannot locate the generator source file.'));
     }
 
     /**
@@ -208,6 +212,7 @@ abstract class Generator extends Model
      * ]);
      * ~~~
      */
+    #[\Override]
     public function rules()
     {
         return [
@@ -222,12 +227,13 @@ abstract class Generator extends Model
      * Loads sticky attributes from an internal file and populates them into the generator.
      * @internal
      */
-    public function loadStickyAttributes()
+    public function loadStickyAttributes(): void
     {
         $stickyAttributes = $this->stickyAttributes();
         $path = $this->getStickyDataFile();
         if (is_file($path)) {
-            $result = json_decode(file_get_contents($path), true);
+            $data = file_get_contents($path);
+            $result = $data === false ? null : json_decode($data, true);
             if (is_array($result)) {
                 foreach ($stickyAttributes as $name) {
                     if (isset($result[$name])) {
@@ -242,7 +248,7 @@ abstract class Generator extends Model
      * Saves sticky attributes into an internal file.
      * @internal
      */
-    public function saveStickyAttributes()
+    public function saveStickyAttributes(): void
     {
         $stickyAttributes = $this->stickyAttributes();
         $stickyAttributes[] = 'template';
@@ -262,13 +268,13 @@ abstract class Generator extends Model
      */
     public function getStickyDataFile()
     {
-        return Yii::$app->getRuntimePath() . '/gii-' . Yii::getVersion() . '/' . str_replace('\\', '-', get_class($this)) . '.json';
+        return Yii::getAlias('@runtime') . '/gii-' . Yii::getVersion() . '/' . str_replace('\\', '-', get_class($this)) . '.json';
     }
 
     /**
      * Saves the generated code into files.
      * @param CodeFile[] $files the code files to be saved
-     * @param array $answers
+     * @param array<string, bool|string> $answers
      * @param string $results this parameter receives a value from this method indicating the log messages
      * generated while saving the code files.
      * @return bool whether files are successfully saved without any error.
@@ -315,7 +321,7 @@ abstract class Generator extends Model
      * Note that the code template will be used as a PHP file.
      * @param string $template the code template file. This must be specified as a file path
      * relative to [[templatePath]].
-     * @param array $params list of parameters to be passed to the template file.
+     * @param array<string, mixed> $params list of parameters to be passed to the template file.
      * @return string the generated code
      */
     public function render($template, $params = [])
@@ -331,7 +337,7 @@ abstract class Generator extends Model
      * This method validates whether the user selects an existing template
      * and the template contains all required template files as specified in [[requiredTemplates()]].
      */
-    public function validateTemplate()
+    public function validateTemplate(): void
     {
         $templates = $this->templates;
         if (!isset($templates[$this->template])) {
@@ -351,9 +357,9 @@ abstract class Generator extends Model
      * If the `extends` option is specified, it will also check if the class is a child class
      * of the class represented by the `extends` option.
      * @param string $attribute the attribute being validated
-     * @param array $params the validation options
+     * @param array<string, mixed> $params the validation options
      */
-    public function validateClass($attribute, $params)
+    public function validateClass($attribute, $params): void
     {
         $class = $this->$attribute;
         try {
@@ -375,9 +381,9 @@ abstract class Generator extends Model
      * An inline validator that checks if the attribute value refers to a valid namespaced class name.
      * The validator will check if the directory containing the new class file exist or not.
      * @param string $attribute the attribute being validated
-     * @param array $params the validation options
+     * @param array<string, mixed> $params the validation options
      */
-    public function validateNewClass($attribute, $params)
+    public function validateNewClass($attribute, $params): void
     {
         $class = ltrim($this->$attribute, '\\');
         if (($pos = strrpos($class, '\\')) === false) {
@@ -396,7 +402,7 @@ abstract class Generator extends Model
     /**
      * Checks if message category is not empty when I18N is enabled.
      */
-    public function validateMessageCategory()
+    public function validateMessageCategory(): void
     {
         if ($this->enableI18N) {
             if (empty($this->messageCategory)) {
@@ -504,7 +510,7 @@ abstract class Generator extends Model
      * Generates a string depending on the `$enableI18N` property
      *
      * @param string $string the text be generated
-     * @param array $placeholders the placeholders to use by `Yii::t()`
+     * @param array<string, string> $placeholders the placeholders to use by `Yii::t()`
      * @return string
      */
     public function generateString($string = '', $placeholders = [])
